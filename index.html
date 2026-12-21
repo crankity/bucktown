@@ -38,14 +38,16 @@
   </main>
   <aside>
     <h1>Gatehouse <i>DIRECTOR</i></h1>
-    <details id="updates" hidden>
-      <summary>Game updates · <span id="version"></span></summary>
+    <div id="updates" hidden>
+      <div class="versionHeading">
+        Game updates · <span id="version"></span>
+      </div>
       <p role="status" id="updateStatus"></p>
       <div class="row">
         <button id="updateAction">Check for updates</button
         ><button id="releases">Releases ↗</button>
       </div>
-    </details>
+    </div>
     <div id="activity"></div>
     <div class="row">
       <button id="demo">Demo on</button><button id="audio">Enable sound</button
@@ -127,16 +129,6 @@
       <div class="row" id="photoCrop"></div>
       <pre id="preview"></pre>
     </details>
-    <h3>Freebuff web</h3>
-    <div class="row"><button id="open">Open Freebuff</button></div>
-    <div class="row">
-      <button id="connect">Connect in Edge</button
-      ><button id="arm">Enable chat AI</button>
-    </div>
-    <p id="ai">
-      Local replies on. Open Freebuff uses your default browser. For automation,
-      connect in a separate Edge session and sign in to Chat before enabling AI.
-    </p>
     <h3>Local AI (Ollama)</h3>
     <div class="row">
       <select id="model" aria-label="Local AI model"></select

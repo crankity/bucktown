@@ -148,98 +148,202 @@ export function boost(q, credits, user, n = 1) {
   return "Boost saved";
 }
 
+// Specific situations first. Never match fragments such as "rain" inside "train".
+const situations = [
+  [
+    /\bpark\b.*\b(myself|mine|my own)\b/i,
+    "Park Ranger",
+    "You can book the park for an hour before it opens.",
+    "Where will the kids play if you get the whole park?",
+  ],
+  [
+    /\b(stubbed|hurt)\b.*\btoe\b/i,
+    "First Aid Helper",
+    "Ouch. Put your foot up for a minute. I'll get some ice.",
+    "Hold on. Let's get some ice on that toe before you drive.",
+  ],
+  [
+    /\bsleep\b.*\bgrand(pa|ma)\b/i,
+    "Night Watch",
+    "Grandpa can have the bedroom. We’ll keep the noise down.",
+    "I'm on the early shift. I need sleep too.",
+  ],
+  [
+    /\bdog\b.*\bmayor\b/i,
+    "Campaign Manager",
+    "He can have the office, but I'm keeping the squeaky chair.",
+    "He chased the mail carrier. Who's going to deliver his votes?",
+  ],
+  [
+    /\btrain(s)?\b/i,
+    "Station Manager",
+    "I’ll put a station just past the gate. Mind the gap.",
+    "We'd need tracks right through somebody's kitchen.",
+  ],
+  [
+    /\b(late bus|bus home)\b/i,
+    "Night Dispatcher",
+    "I'll have the driver wait until the credits finish.",
+    "Our last driver clocks out before the movie ends.",
+  ],
+  [
+    /\brent\b.*\bcookies?\b/i,
+    "Cookie Accountant",
+    "You bring the cookies. I'll get the landlord a glass of milk.",
+    "Your landlord can't pay the plumber in cookies.",
+  ],
+  [
+    /\b(bakery|baker)\b/i,
+    "Night Baker",
+    "Save me a warm roll for the night shift.",
+    "The neighbors upstairs already wake up at four.",
+  ],
+  [
+    /\bparade\b.*\brain/i,
+    "Parade Marshal",
+    "I'll find the marching band some raincoats.",
+    "Those drums would fill up with water before the first turn.",
+  ],
+  [
+    /\bcat\b.*\blibrary\b/i,
+    "Library Assistant",
+    "There's a sunny spot between the dictionaries.",
+    "The last cat slept on the only copy of my book.",
+  ],
+  [
+    /\bwater\s?slide\b/i,
+    "Slide Inspector",
+    "I'll put a towel rack by the school doors.",
+    "I'm still drying out the school hallway.",
+  ],
+  [
+    /\bhomework\b/i,
+    "Student Rep",
+    "I'll tell the teachers to give those pencils a rest.",
+    "You'll have to take that up with your teacher.",
+  ],
+  [
+    /\bpizza\b/i,
+    "Pizza Chef",
+    "Save me a corner slice. I like the crispy bits.",
+    "There are already three pizza shops on that block.",
+  ],
+  [
+    /\bfireflies\b/i,
+    "Park Keeper",
+    "Let's use dim lights so we can still see the fireflies.",
+    "The fireflies shine brighter with the lights off.",
+  ],
+  [
+    /\bice cream\b/i,
+    "Sundae Specialist",
+    "Tell the driver to slow down when he passes my booth.",
+    "Our freezer quit this morning. All we'd have is soup.",
+  ],
+  [
+    /\btomatoes\b/i,
+    "Town Gardener",
+    "The square gets plenty of sun. I'll bring a watering can.",
+    "They'd get trampled on market day.",
+  ],
+  [
+    /\bfly\b.*\bwork\b/i,
+    "Flight Dispatcher",
+    "Take the high route. The school kites go up at eight.",
+    "There's nowhere to land by the office.",
+  ],
+  [
+    /\bwish\b.*\bbirthday\b/i,
+    "Candle Keeper",
+    "One wish each, even if you blow out all the candles.",
+    "Last year somebody wished for a second birthday every day.",
+  ],
+  [
+    /\b(no|never|stop)\b.*\b(snow|rain|rains|snowing)\b/i,
+    "Weather Planner",
+    "I'll tell the forecast team they can take the day off.",
+    "The farmers are counting on that water.",
+  ],
+  [
+    /\b(snow\w*|winter)\b/i,
+    "Snowplow Driver",
+    "Grab a sled. I'll close the steep street to traffic.",
+    "Who's going to shovel this whole line of cars out?",
+  ],
+  [
+    /\b(rain\w*|storm\w*)\b/i,
+    "Storm Watcher",
+    "I'll put a roof over the bus stop first.",
+    "The river's already level with the bridge.",
+  ],
+  [
+    /\b(sun|sunny|daylight|daytime)\b/i,
+    "Sunshine Director",
+    "That gives me more time to finish painting the gate.",
+    "My bedroom faces east. When am I supposed to sleep?",
+  ],
+  [
+    /\b(night|midnight|dark)\b/i,
+    "Night Watch",
+    "I'll make sure the streetlights stay on.",
+    "I can't keep working the night shift forever.",
+  ],
+  [
+    /\b(dogs?|cats?|pets?)\b/i,
+    "Animal Warden",
+    "I'll put a water bowl by the gate.",
+    "Let's sort out who's cleaning up after them first.",
+  ],
+  [
+    /\b(fly|flying|wings?)\b/i,
+    "Flight Instructor",
+    "Stay above the rooftops and watch for the weather vane.",
+    "We'd need traffic lights in the sky.",
+  ],
+  [
+    /\b(free|money|rent)\b/i,
+    "Treasurer",
+    "I'll see if we can cover it out of the town budget.",
+    "Who pays the bill when the town runs out of money?",
+  ],
+];
+export function ideas(law) {
+  const hit = situations.find(([pattern]) => pattern.test(law));
+  if (hit)
+    return {
+      allow: hit[2],
+      refuse: hit[3],
+      specific:
+        /\b(stubbed my toe|sleep except my grandpa|dog be (?:the )?mayor|late bus|bus home|rent in (?:homemade )?cookies|bakery stay open|parade every time|cat in the library|waterslide on the way|no homework|without homework|pizza shop|lights on for the fireflies|ice cream truck|plant tomatoes|fly to work|wish on their birthday|train to school|park to myself|snows? every ?day)\b/i.test(
+          law,
+        ),
+    };
+}
 export function local(law, id, random = Math.random) {
-  const topics = [
-    [
-      /food|pizza|eat|donut|taco|pupusa|cake|bread|baker|cookies|cream/i,
-      "Chief Taste Tester",
-      "Can you save me the first batch?",
-      "My dentist is already on the phone.",
-    ],
-    [
-      /fly|sky|wing|space|moon/i,
-      "Flight Instructor",
-      "Mind the clock tower on your way up.",
-      "Who’s going to pay for the broken windows?",
-    ],
-    [
-      /rain|winter|sun|snow|summer|night|daylight/i,
-      "Weather Wizard",
-      "I’d better tell the weather station.",
-      "I just put the snowplow away.",
-    ],
-    [
-      /dog|cat|pet|animal/i,
-      "Animal Warden",
-      "Fine, but you’re in charge of the treats.",
-      "Last time we tried that, the mayor got fleas.",
-    ],
-    [
-      /power|magic|wish/i,
-      "Town Magician",
-      "Could you use one to fix my coffee machine?",
-      "I still have a frog in the filing cabinet.",
-    ],
-    [
-      /monster|zombie|ghost/i,
-      "Night Watch Captain",
-      "You’re taking the night shift, right?",
-      "I’m the only one here after dark!",
-    ],
-    [
-      /kind|love|happy|friend/i,
-      "Welcome Committee",
-      "That would make Mondays a little easier.",
-      "I need to hear how you’d make that work.",
-    ],
-    [
-      /bus|street|road|train|park|slide/i,
-      "City Planner",
-      "Have you spoken to the neighbors yet?",
-      "We just finished paving that street.",
-    ],
-    [
-      /school|homework/i,
-      "School Council Chair",
-      "I’d have loved that when I was ten.",
-      "Your teacher called ahead. Nice try.",
-    ],
-    [
-      /rent|money|free|pay/i,
-      "Treasurer",
-      "Let’s give it a week and see how it goes.",
-      "How am I supposed to balance the budget?",
-    ],
-  ];
   const ok = random() < 0.55;
-  const hit = topics.find((t) => t[0].test(law));
+  const hit = situations.find(([pattern]) => pattern.test(law));
+  if (hit) return { ok, job: hit[1], line: hit[ok ? 2 : 3] };
   const lines = ok
     ? [
-        "Sounds fair. Want to run the first meeting?",
-        "I can get behind that.",
-        "You’ve got yourself a deal.",
-        "I’ll bring it up at dinner tonight.",
+        "Let's give it a week. You can tell me how it went.",
+        "All right, but you're helping me explain this to the mayor.",
+        "I'll put you down as the first volunteer.",
+        "I was hoping someone would ask. Come on through.",
       ]
     : [
-        "What happens if the neighbors say no?",
-        "I’m going to need a better reason.",
-        "We tried that last year. It got expensive.",
-        "That might be a little much for our town.",
+        "I need a little more detail before I sign off on that.",
+        "What's the plan if the neighbors object?",
+        "That's a bigger call than I can make from this booth.",
+        "Come back with a plan that works for the whole street.",
       ];
-  const line =
-    hit && random() < 0.76
-      ? hit[ok ? 2 : 3]
-      : lines[Math.floor(random() * lines.length)];
   return {
     ok,
-    job:
-      hit?.[1] ||
-      [
-        "Town Inventor",
-        "Rule Inspector",
-        "Mayor’s Assistant",
-        "Director of Oddities",
-      ][id % 4],
-    line,
+    job: [
+      "Town Inventor",
+      "Rule Inspector",
+      "Mayor’s Assistant",
+      "Town Planner",
+    ][id % 4],
+    line: lines[Math.floor(random() * lines.length)],
   };
 }

@@ -125,19 +125,20 @@ if (!app.requestSingleInstanceLock()) {
       await wait(2000);
       await shot(director, "director");
       const inspect = (code) => director.webContents.executeJavaScript(code);
+      const panel = await inspect(
+        "document.querySelector('#updateAction').getBoundingClientRect().height>0 && !document.body.innerText.toLowerCase().includes('freebuff')",
+      );
+      if (app.isPackaged && !panel)
+        throw Error("Director update controls missing");
       const updates = await inspect(
         process.argv.includes("--test-update-check")
           ? "gatehouseUpdates.run('check')"
           : "gatehouseUpdates.run('status')",
       );
-      await inspect(
-        "document.querySelector('#updates').open=true;document.querySelector('#voices').open=true",
-      );
+      await inspect("document.querySelector('#voices').open=true");
       await wait(350);
       await shot(director, "voices");
-      await inspect(
-        "document.querySelector('#updates').open=false;document.querySelector('#voices').open=false",
-      );
+      await inspect("document.querySelector('#voices').open=false");
       await inspect("document.querySelector('.giftChoice').click()");
       const icons = await inspect(
         "Promise.all([...document.querySelectorAll('#giftOptions img')].map(i=>i.decode())).then(a=>a.length)",

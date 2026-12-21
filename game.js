@@ -73,8 +73,7 @@ let crop = JSON.parse(localStorage.crop || "[80.5,19,18.5,78]"),
   demo = localStorage.demo !== "off",
   live = false,
   reading = false,
-  armed = false,
-  engine = "freebuff";
+  armed = false;
 let evacuated = false,
   generation = 0;
 let q = [],
@@ -486,43 +485,47 @@ function fill() {
   }
 }
 function request(payload, accept, expire, fail) {
-  if (!armed || requests.length >= 6) return;
+  if (!armed || requests.length >= 6) return fail?.();
   requests.push({ payload, accept, expire, fail });
   pump();
 }
-function setAI(on, kind = engine) {
+let session = 0;
+function setAI(on) {
+  session++;
   armed = on;
-  engine = kind;
-  $("arm").textContent =
-    on && kind === "freebuff" ? "Disable AI" : "Enable chat AI";
-  $("localArm").textContent =
-    on && kind === "local" ? "Disable local AI" : "Enable local AI";
+  for (const r of requests) r.fail?.();
+  requests = [];
+  for (const e of [cur, ...q])
+    if (e?.pending) {
+      e.pending = false;
+      e.asked = false;
+    }
+  $("localArm").textContent = on ? "Disable local AI" : "Enable local AI";
 }
-// Local models cost nothing, so demo and test entries can use them too.
-const usesAI = (e) =>
-  armed && !e.asked && (engine === "local" || (!e.fake && !e.test));
+const usesAI = (e) => armed && !e.asked;
 async function pump() {
   if (busy || !armed) return;
   busy = true;
   while (requests.length && armed) {
     let r = requests.shift(),
       token = generation,
-      used = engine;
-    if (now > r.expire) continue;
-    let reply = await api("ask", { ...r.payload, engine });
-    if (token !== generation || !armed || used !== engine) continue;
-    if (reply.error && engine === "local") {
+      used = session;
+    if (now > r.expire) {
+      r.fail?.();
+      continue;
+    }
+    let reply = await api("ask", r.payload);
+    if (token !== generation || !armed || used !== session) {
+      if (r.payload.kind === "gift") r.fail?.();
+      continue;
+    }
+    if (reply.error) {
       // One slow or bad reply uses the script. The next entry tries again.
       $("localInfo").textContent = "Scripted reply used · " + reply.error;
       r.fail?.();
       continue;
     }
-    if (reply.error) {
-      $("ai").textContent = "Local fallback · " + reply.error;
-      setAI(false);
-      requests = [];
-      break;
-    }
+
     if (
       armed &&
       now <= r.expire &&
@@ -531,10 +534,8 @@ async function pump() {
       !(/approved|access granted/i.test(reply.line) && !reply.ok)
     ) {
       r.accept(reply);
-      if (engine === "local")
-        $("localInfo").textContent = "Local AI · last reply accepted";
-      else $("ai").textContent = "Freebuff • last reply accepted";
-    } else if (engine === "local") {
+      $("localInfo").textContent = "Local AI · last reply accepted";
+    } else {
       $("localInfo").textContent = "Scripted reply used · filtered or late";
       r.fail?.();
     }
@@ -1006,29 +1007,6 @@ modeLabel();
 $("demo").onclick = () => {
   if (!live) mode(!demo);
 };
-$("open").onclick = async () => {
-  let r = await api("browser");
-  $("ai").textContent =
-    r.error ||
-    "Freebuff opened in your default browser. For automated replies, use Connect below.";
-};
-$("connect").onclick = async () => {
-  if (engine === "freebuff") setAI(false);
-  $("ai").textContent = "Opening Freebuff…";
-  let r = await api("open");
-  $("ai").textContent =
-    r.error || "Sign in and select a new Chat. Enable only in Chat mode.";
-};
-$("arm").onclick = async () => {
-  let r = await api("arm", { on: !(armed && engine === "freebuff") });
-  if (r.armed || engine === "freebuff") {
-    if (engine === "local") stopLocal();
-    setAI(!!r.armed, "freebuff");
-  }
-  $("ai").textContent =
-    r.error ||
-    (r.armed ? "Ready · LIVE entries and gifts only" : "Local script active");
-};
 function stopLocal() {
   api("local");
   $("localInfo").textContent = "Local AI off · scripted replies";
@@ -1059,22 +1037,18 @@ async function enableLocal() {
   $("localInfo").textContent = "Loading " + model + "…";
   const r = await api("local", { model });
   $("localArm").disabled = $("model").disabled = false;
-  if (r.ready && armed && engine === "freebuff") {
-    api("arm", { on: false });
-    $("ai").textContent = "Local script active";
-  }
-  if (r.ready || engine === "local") setAI(!!r.ready, "local");
+  setAI(!!r.ready);
   $("localInfo").textContent =
     r.error || "Ready · viewers, tests and demo get AI replies";
 }
 $("localArm").onclick = () => {
-  if (armed && engine === "local") {
+  if (armed) {
     setAI(false);
     stopLocal();
   } else enableLocal();
 };
 $("model").onchange = () => {
-  if (armed && engine === "local") enableLocal();
+  if (armed) enableLocal();
 };
 if (!feed) findModels();
 if (crop.length === 4) crop.push(6, 26, 0);
@@ -1092,10 +1066,8 @@ async function reader(on, play) {
   if (live) mode(false);
   else if (!on) {
     clearQueue();
-    if (armed && engine === "local") stopLocal();
+    if (armed) stopLocal();
     setAI(false);
-    api("arm", { on: false });
-    $("ai").textContent = "Reader stopped · AI off";
   }
   crop = [...$("crop").children, ...$("photoCrop").children].map(
     (el) => +el.value,

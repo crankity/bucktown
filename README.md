@@ -10,6 +10,10 @@ In the desktop Director, open **Game updates** and choose **Check for updates**.
 
 Click a gift picture to search the 22 preset gifts or add a custom name. The game uses TikTok LIVE artwork in the picker and event banner. Custom names without artwork stay text-only. Donut and Doughnut both match the same gift.
 
+## Officer dialogue
+
+In **Local AI (Ollama)**, choose an installed chat model and click **Enable local AI**. We tested with `qwen3.5:4b`. The officer reads each request on its own, chooses a decision and checks the wording against that decision. Recent replies are compared locally to avoid repeats. The control panel reports when a slow, unclear or filtered answer falls back to the script. Only the game applies gifts and announces the final verdict. The scripted mode also works without Ollama.
+
 ## Run the source
 
 Install Node.js 22 or later with npm on Windows x64. Extract the source archive to its own folder and double-click **Start Source.cmd**. The first run needs internet access for npm, Electron and verified Kokoro model files and TikTok gift images. You can also use PowerShell.
@@ -22,7 +26,7 @@ npm test
 npm start
 ```
 
-The editable edition uses port 48932 and its own Gatehouse Editor profile. The portable desktop edition uses port 48933 and Gatehouse Desktop. Neither uses the original browser version's port or Freebuff session. Keep your unchanged copy elsewhere. To experiment independently, make a new folder from the ZIP. Each source checkout on the same Windows account shares the editor profile. Only run one editor at a time.
+The editable edition uses port 48932 and its own Gatehouse Editor profile. The portable desktop edition uses port 48933 and Gatehouse Desktop. Neither uses the original browser version's port. Keep your unchanged copy elsewhere. To experiment independently, make a new folder from the ZIP. Each source checkout on the same Windows account shares the editor profile. Only run one editor at a time.
 
 ## Edit and test
 
@@ -34,7 +38,7 @@ The editable edition uses port 48932 and its own Gatehouse Editor profile. The p
 | Director and game overlays | index.html, style.css |
 | Local neural speech | voice.cjs |
 | Desktop windows | desktop.cjs |
-| Local services and optional Freebuff browser | server.cjs |
+| Local services and officer dialogue | server.cjs, officer.cjs |
 | Windows chat capture and OCR | native/Capture.cpp, capture.ps1, reader.ps1 |
 
 Restart after editing. Saved mappings override defaults on existing profiles. Use the Director to change them. For local trials, switch off the demo and add a manual entry. The gift preview buttons consume no coins. The quick automated rule checks run with `npm test`. Run `npm run format` to format the JS, HTML and CSS. Do not commit profiles, personal clips, screenshots, or private chat data.
@@ -48,7 +52,7 @@ The included executable already has the compiled background reader. To compile i
 npm run pack
 ```
 
-The output includes `build/portable/Gatehouse.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for either reader. Minimized Studio windows cannot reliably supply frames. The game itself works offline. The optional automated browser connection requires Edge, a Freebuff account and permission to automate that account.
+The output includes `build/portable/Gatehouse.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for either reader. Minimized Studio windows cannot reliably supply frames. The game itself works offline.
 
 ## Publishing policy
 

@@ -1,6 +1,6 @@
 {
   "name": "gatehouse-source",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A customizable 3D town checkpoint game for vertical livestreams",
   "license": "MIT",
   "private": true,
@@ -22,7 +22,6 @@
     "kokoro-js": "1.2.1",
     "onnxruntime-node": "1.21.0",
     "phonemizer": "1.2.1",
-    "playwright-core": "1.66.1",
     "three": "0.180.0"
   },
   "devDependencies": {

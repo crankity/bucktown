@@ -3,7 +3,7 @@ const fs = require("node:fs"),
 const { build, Platform, Arch } = require("electron-builder");
 process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "3";
 const meta = require("./package.json");
-const stage = p.join(__dirname, "build", "app");
+const stage = p.join(__dirname, "build", "desktop-app");
 function copy(file, dest = file) {
   let target = p.join(stage, dest);
   fs.mkdirSync(p.dirname(target), { recursive: true });
@@ -29,6 +29,7 @@ for (const f of [
   "reader.ps1",
   "capture.ps1",
   "server.cjs",
+  "officer.cjs",
   "voice.cjs",
   "desktop.cjs",
   "rounded.js",
@@ -63,12 +64,7 @@ for (const [name, location] of Object.entries({
     "node_modules/" + name + "/" + location,
     "notices/" + name + "-LICENSE.txt",
   );
-for (const name of [
-  "phonemizer",
-  "onnxruntime-common",
-  "onnxruntime-node",
-  "playwright-core",
-])
+for (const name of ["phonemizer", "onnxruntime-common", "onnxruntime-node"])
   copy("node_modules/" + name, "vendor/" + name);
 // Resolve the updater's production dependencies, including nested versions.
 const seen = new Set();
@@ -91,6 +87,7 @@ function includeModule(dir) {
 includeModule("node_modules/electron-updater");
 const manifest = {
   name: "gatehouse-desktop",
+  type: "module",
   description: meta.description,
   version: meta.version,
   author: "Gatehouse contributors",

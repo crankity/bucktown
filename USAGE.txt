@@ -6,7 +6,7 @@ Close the Director to exit both. The first launch unpacks the game locally.
 For the editable source build, follow README.md and use Start Source.cmd.
 
 TRY IT OFFLINE
-The demo never submits prompts to Freebuff. Click Enable sound once in the Director. The game reads the current and
+Click Enable sound once in the Director. The game reads the current and
 following applications and decisions aloud. Speech preparation may take several
 seconds. The car waits for playback. Mute stops the voice. Try a rule or press the triangle beside
 a gift. Stop demo clears sample entries and saves that choice. Show game restores the
@@ -36,28 +36,13 @@ STUDIO READER   /   experimental
 4. Stop live reader to clear the queue and turn off AI. The built-in word filter
    is limited. Configure your own blocks and moderate the LIVE.
 
-FREEBUFF WEB   /   optional, for authorized web automation
-Open Freebuff launches your default browser for manual use. For automation,
-click Connect in Edge. Continue on web, sign in to the separate Edge profile
-and select a new plain Chat. Do not use Buffy, Code or a tool-enabled agent.
-Keep this conversation dedicated to the game. Enable chat AI in Director.
-You control the browser. Viewers cannot use it as a general chat box.
-Only moderated law text or a configured gift and its effect enter the prompt.
-Display names are not added to prompts. Do not submit private information.
-Session data stays in %APPDATA%\Gatehouse Desktop\Freebuff. Sign out there to
-remove access. The web UI can change. If detection fails, check the mode,
-clear any draft, and retry. A timeout turns AI off. Tests and demo use no AI.
-Responses are restricted to verdicts, job titles and short lines. The game
-controls the effects locally. Requests run one at a time. Busy queues and
-late replies use scripted fallback. Effects are never dependent on AI uptime.
-
 LOCAL AI   /   optional, runs on this PC with Ollama
 1. Install Ollama from https://ollama.com/download (button in Director).
 2. In a terminal run: ollama pull qwen3.5:4b
 3. Click Find models, pick one, then Enable local AI.
 No account is needed and viewer text stays on this PC. Viewer, test and demo
 entries plus live gifts get AI replies. A slow or filtered reply uses the script
-for that entry only. Only one AI source runs at a time. Stopping the reader
+for that entry only. Stopping the reader
 turns AI off. Disable local AI to free the graphics memory.
 
 AUTOMOD   /   always on
@@ -86,8 +71,8 @@ Enter a plain rule in chat. The old "In this town" prefix is optional.
 Use chat preview to check that the name and text are legible. The reader handles
 name-colon-comment, @name with text, and simple split rows. Check short or
 unusual layouts before broadcasting.
-Approved rules can change the scene. Local mode approves recognized climate
-entries. Freebuff can approve or deny them. A phrase matcher recognizes common
+Approved rules can change the scene. Both the officer and the offline script can
+approve or decline requests. A phrase matcher recognizes common
 English requests, including "it snows everyday", "it rains at night", "clear
 skies", "the sun never rises", "always daytime", "sunset" and "day and night".
 Weather and lighting are separate. A combined request like "rain at midnight"
@@ -106,7 +91,7 @@ and keep the photo column inside the chat crop. Adjust left, diameter and vertic
 offset in pixels relative to that crop. Restart preview after changes. A missing
 or flat image displays a neutral silhouette. Set diameter to zero if photos do
 not line up. A wrong crop may show other visible content. Images stay local.
-No image or username is put into a Freebuff prompt.
+No image or username is put into a model prompt.
 
 This Windows x64 build includes Kokoro-82M v1.0 ONNX quantized weights from
 https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
@@ -143,4 +128,4 @@ preset icons are bundled for offline use. Save mappings to keep changes.
 VERIFICATION
 Checked local rendering and the game flow in Edge, Windows OCR with sample
 lines, web editor handling with a simulated page, and AI replies with fixtures.
-Signed-in Freebuff, actual Studio chat and real gifts need a live test.
+Actual Studio chat and real gifts need a live test.

@@ -245,61 +245,291 @@ function helmet(head, n, off) {
 }
 const donuts = [],
   suits = [];
+const complexions = [
+  0xffc58b, 0xffd29a, 0x975035, 0xffad67, 0x713b30, 0xe49253, 0xffcf9e,
+];
+const ring = (parent, color, x, y, z, r, tube) =>
+  mesh(parent, new T.TorusGeometry(r, tube, 7, 24), color, x, y, z);
+function hairStyle(hat, style, hair, accent) {
+  const tuft = (x, y, z, r, h, d) => orb(hat, hair, x, y, z, r, h, d);
+  box(hat, hair, 0, 0.07, -0.315, 0.99, 0.805, 0.34, 0.155);
+  if (style !== 1 && style !== 5)
+    box(hat, hair, 0, 0.396, 0, 1.01, 0.232, 0.89, 0.116);
+  for (const side of [-1, 1])
+    box(hat, hair, side * 0.44, 0.238, 0.012, 0.115, 0.227, 0.72, 0.055);
+  switch (style) {
+    case 0: // swept fringe and a high bun
+      tuft(0.04, 0.63, -0.19, 0.266, 0.245, 0.245);
+      tuft(-0.17, 0.36, 0.365, 0.352, 0.139, 0.146).rotation.z = 0.29;
+      tuft(0.285, 0.366, 0.35, 0.225, 0.13, 0.134).rotation.z = -0.34;
+      for (const side of [-1, 1])
+        orb(
+          hat,
+          accent,
+          0.068 + side * 0.098,
+          0.554,
+          0.11,
+          0.122,
+          0.089,
+          0.068,
+        ).rotation.z = side * 0.26;
+      orb(hat, gold, 0.068, 0.55, 0.17, 0.05);
+      break;
+    case 1: // knitted cap
+      orb(hat, accent, 0, 0.443, -0.025, 0.55, 0.295, 0.504);
+      box(hat, accent, 0, 0.387, 0, 1.09, 0.195, 0.982, 0.09);
+      box(hat, milk, 0.253, 0.38, 0.491, 0.166, 0.104, 0.016, 0.008);
+      orb(hat, milk, 0, 0.755, -0.04, 0.126);
+      break;
+    case 2: // curls
+      for (let j = 0; j < 10; j++)
+        tuft(
+          0.404 * cos((j * PI) / 5),
+          0.434 + 0.039 * sin(j * 4),
+          0.344 * sin((j * PI) / 5),
+          0.19,
+          0.185,
+          0.171,
+        );
+      for (let j = -1; j <= 1; j++)
+        tuft(j * 0.229, 0.569, 0, 0.227, 0.196, 0.245);
+      break;
+    case 3: // high swept quiff
+      for (let j = -2; j <= 2; j++)
+        tuft(
+          j * 0.168,
+          0.467 - 0.046 * j,
+          0.253,
+          0.161,
+          0.209,
+          0.245,
+        ).rotation.z = 0.74;
+      break;
+    case 4: // twin puffs and bands
+      for (let s of [-1, 1]) {
+        orb(hat, accent, 0.443 * s, 0.43, -0.11, 0.128);
+        tuft(0.571 * s, 0.553, -0.15, 0.259, 0.244, 0.239);
+        tuft(0.213 * s, 0.341, 0.359, 0.26, 0.123, 0.122).rotation.z =
+          -s * 0.31;
+      }
+      break;
+    case 5:
+      box(hat, accent, 0, 0.393, 0, 1.034, 0.157, 0.931, 0.078);
+      orb(hat, accent, 0, 0.427, 0, 0.534, 0.268, 0.47);
+      box(
+        hat,
+        accent,
+        0.036,
+        0.35,
+        0.429,
+        1.016,
+        0.079,
+        0.544,
+        0.039,
+      ).rotation.z = -0.068;
+      orb(hat, milk, 0, 0.505, 0.464, 0.102, 0.098, 0.024);
+      orb(hat, accent, 0, 0.706, 0, 0.052);
+      break;
+    case 6:
+      for (let s of [-1, 1])
+        box(hat, hair, 0.467 * s, 0.006, -0.05, 0.173, 0.831, 0.836, 0.085);
+      for (let j = -2; j <= 2; j++)
+        box(
+          hat,
+          hair,
+          j * 0.173,
+          0.326,
+          0.376,
+          0.195,
+          0.177 + 0.032 * (j % 2),
+          0.172,
+          0.068,
+        );
+      box(
+        hat,
+        gold,
+        -0.368,
+        0.25,
+        0.475,
+        0.169,
+        0.044,
+        0.03,
+        0.014,
+      ).rotation.z = 0.42;
+  }
+}
 function person(p, n, off = false) {
-  let legs = [];
-  let a = group(p),
-    skin = off
-      ? 0xffc242
-      : [0xffb96c, 0xffd38e, 0xb76536, 0x85422c, 0xffcb5c][n % 5],
-    shirt = off ? blue : colors[(n + 2) % 7],
+  const legs = [],
+    a = group(p),
+    style = (n + 6) % 7,
+    skin = off ? 0xffc44d : complexions[(n - 1) % 7],
+    shirt = off
+      ? blue
+      : [0x00b59a, 0x554ac9, 0xff8828, 0xea4143, 0x21a4e7, 0x395bc2, 0xf6549b][
+          style
+        ],
     hair = off
       ? ink
-      : [0x512c29, 0x311f25, 0xff9e0a, 0xd04329, 0x894ade, 0x113653][n % 6];
+      : [0x552531, 0x482225, 0x321c24, 0xffac27, 0x231925, 0x9f4026, 0x502f78][
+          style
+        ],
+    accent = [0xff5276, 0xff8f21, 0x2856a4, milk, 0xff609f, 0x0cab90, gold][
+      style
+    ];
   box(a, shirt, 0, 0.76, 0, 0.74, 0.7, 0.44, 0.08);
+  const jacket = group(a);
   for (let s of [-1, 1]) {
     legs.push(box(a, ink, 0.19 * s, 0.26, 0, 0.32, 0.49, 0.38, 0.055));
     box(a, shirt, s * 0.48, 0.84, 0, 0.23, 0.45, 0.4, 0.065);
     box(a, skin, s * 0.48, 0.57, 0.07, 0.23, 0.25, 0.35, 0.075);
+    box(
+      jacket,
+      off ? gold : accent,
+      s * 0.478,
+      0.711,
+      0,
+      0.244,
+      0.071,
+      0.414,
+      0.031,
+    );
+    if (off) {
+      box(jacket, ink, s * 0.451, 1.05, 0, 0.26, 0.076, 0.4, 0.03);
+      box(jacket, gold, s * 0.469, 1.058, 0.199, 0.098, 0.052, 0.026);
+      box(
+        jacket,
+        milk,
+        s * 0.103,
+        1.016,
+        0.232,
+        0.172,
+        0.116,
+        0.043,
+        0.018,
+      ).rotation.z = s * 0.42;
+    } else if (style % 3 === 0) {
+      box(jacket, accent, s * 0.249, 0.903, 0.231, 0.09, 0.354, 0.045, 0.022);
+      orb(jacket, gold, s * 0.249, 0.923, 0.26, 0.032);
+    } else if (style % 3 === 1) {
+      box(jacket, milk, s * 0.15, 0.91, 0.243, 0.028, 0.224, 0.032, 0.014);
+      orb(jacket, milk, s * 0.15, 0.795, 0.245, 0.03);
+    }
   }
-  let head = group(a, 0, 1.49, 0);
-  box(head, skin, 0, 0, 0, 0.93, 0.88, 0.8, 0.16);
+  if (!off) {
+    if (style % 3 === 0)
+      box(jacket, accent, 0, 0.728, 0.23, 0.637, 0.322, 0.049, 0.024);
+    else if (style % 3 === 1)
+      box(jacket, accent, 0, 1.016, 0.031, 0.845, 0.14, 0.532, 0.068);
+    else
+      for (let j = 0; j < 2; j++)
+        box(
+          jacket,
+          j ? accent : milk,
+          0,
+          0.831 + j * 0.126,
+          0.222,
+          0.688,
+          0.106,
+          0.028,
+          0.012,
+        );
+  }
+  batch(jacket);
+  const head = group(a, 0, 1.49, 0);
+  if (!off)
+    head.scale.set(
+      [1, 0.974, 1.015, 0.944, 0.957, 1.028, 0.978][style],
+      style % 2 ? 1.033 : 0.984,
+      1,
+    );
+  box(head, skin, 0, 0, 0, 0.93, 0.88, 0.8, 0.174);
+  const glasses = !off && (style === 1 || style === 4),
+    gap = off ? 0.176 : [0.18, 0.18, 0.164, 0.159, 0.182, 0.167, 0.19][style];
+  const eyes = group(head, 0, 0.005, 0);
   for (let s of [-1, 1]) {
-    orb(head, ink, 0.177 * s, 0.005, 0.404, 0.052, 0.078, 0.024);
-    orb(head, 0xffffff, 0.177 * s - 0.01, 0.03, 0.427, 0.014);
+    const x = gap * s;
+    orb(head, skin, 0.458 * s, -0.034, 0, 0.077, 0.112, 0.086);
+    if (!off && style % 3 === 0)
+      orb(head, gold, 0.477 * s, -0.12, 0.047, 0.037);
+    orb(eyes, 0x21172b, x, 0, 0.407, 0.058, 0.079, 0.024);
+    orb(eyes, milk, x - 0.013, 0.027, 0.429, 0.019);
+    orb(eyes, 0xbb8964, x + 0.011, -0.037, 0.428, 0.012);
+    if (glasses) {
+      ring(head, style === 4 ? gold : ink, x, 0.005, 0.444, 0.137, 0.017);
+      box(head, ink, s * 0.367, 0.021, 0.392, 0.117, 0.029, 0.092, 0.012);
+    }
     box(
       head,
-      hair,
-      0.18 * s,
-      0.16,
+      off ? ink : hair,
+      x,
+      0.18 + (style === 3 && s === 1 ? 0.036 : 0),
       0.405,
-      0.14,
-      0.032,
-      0.025,
-      0.012,
-    ).rotation.z = s * (off ? 0.23 : -0.1);
+      0.151,
+      off ? 0.043 : 0.033,
+      0.028,
+      0.013,
+    ).rotation.z = s * (off ? 0.149 : style === 5 ? 0.11 : -0.108);
+    if (!off) {
+      orb(
+        head,
+        [0xea9164, 0xed9472, 0xb66247, 0xef804c, 0x974c40, 0xcf7344, 0xf79580][
+          style
+        ],
+        s * 0.267,
+        -0.106,
+        0.399,
+        0.065,
+        0.03,
+        0.009,
+      );
+      if (style === 0 || style === 3)
+        for (let j = 0; j < 3; j++)
+          orb(
+            head,
+            0xaa5b31,
+            s * (0.209 + j * 0.049),
+            -0.091 + 0.025 * (j % 2),
+            0.409,
+            0.012,
+          );
+    }
   }
-  let smile = mesh(
-    head,
-    new T.TorusGeometry(0.115, 0.019, 6, 16, 2.24),
-    ink,
-    0,
-    -0.086,
-    0.403,
-  );
-  smile.rotation.z = -2.69;
+  if (glasses) box(head, ink, 0, 0.024, 0.44, 0.083, 0.024, 0.027, 0.01);
+  if (!off && [0, 2, 5].includes(style)) {
+    orb(head, 0x502034, 0, -0.176, 0.404, 0.12, 0.071, 0.016);
+    box(head, milk, 0, -0.142, 0.418, 0.195, 0.048, 0.016, 0.008);
+    orb(head, 0xff6c7e, 0, -0.215, 0.417, 0.07, 0.024, 0.007);
+  } else {
+    let smile = mesh(
+      head,
+      new T.TorusGeometry(style === 3 ? 0.095 : 0.119, 0.02, 7, 19, 2.17),
+      0x391c27,
+      style === 3 ? 0.03 : 0,
+      -0.089,
+      0.404,
+    );
+    smile.rotation.z = -2.66 + (style === 3 ? 0.21 : 0);
+  }
+  eyes.removeFromParent();
   batch(head);
-  let hat = group(head);
+  head.add(eyes);
+  batch(eyes);
+  const hat = group(head);
   hats.push(hat);
-  box(hat, hair, 0, 0.406, -0.015, 1.01, 0.24, 0.87, 0.11);
   if (off) {
-    cyl(hat, ink, 0, 0.55, 0, 0.58, 0.24);
-    box(hat, ink, 0, 0.39, 0.37, 0.94, 0.09, 0.51, 0.04);
-    orb(hat, gold, 0, 0.54, 0.57, 0.1, 0.12, 0.04);
-    box(a, red, 0, 0.82, 0.24, 0.12, 0.53, 0.055);
-    box(a, gold, 0.23, 0.91, 0.24, 0.14, 0.12, 0.05);
-  } else if (n % 3 === 0) orb(hat, hair, 0.02, 0.61, -0.1, 0.26);
-  else if (n % 3 === 1)
-    box(hat, hair, -0.36, 0.245, 0, 0.26, 0.35, 0.86, 0.088);
+    box(hat, ink, 0, 0.365, 0, 1.004, 0.158, 0.871, 0.077);
+    cyl(hat, 0x184691, 0, 0.54, 0, 0.579, 0.231);
+    cyl(hat, ink, 0, 0.466, 0, 0.589, 0.126);
+    cyl(hat, gold, 0, 0.442, 0, 0.592, 0.03);
+    box(hat, ink, 0, 0.369, 0.361, 0.995, 0.09, 0.536, 0.043);
+    orb(hat, gold, 0, 0.535, 0.579, 0.11, 0.121, 0.031);
+    orb(hat, ink, 0, 0.539, 0.61, 0.062, 0.072, 0.014);
+    orb(hat, gold, 0, 0.539, 0.627, 0.032);
+    box(a, red, 0, 0.817, 0.254, 0.107, 0.467, 0.055, 0.021);
+    box(a, gold, 0.233, 0.901, 0.24, 0.128, 0.127, 0.05, 0.024);
+    box(a, ink, -0.232, 0.893, 0.241, 0.162, 0.071, 0.049, 0.018);
+    box(a, milk, -0.232, 0.893, 0.27, 0.11, 0.019, 0.01);
+  } else hairStyle(hat, style, hair, accent);
   batch(hat);
   let suit = group(a);
   suits.push(suit);
@@ -326,54 +556,301 @@ function person(p, n, off = false) {
       0.02,
     ).rotation.z = j;
   suit.visible = snack.visible = false;
-  return { a, head, suit, snack, legs };
+  return { a, head, suit, snack, legs, eyes };
 }
 let cars = [];
 function car(i) {
-  let root = group(scene),
-    body = group(root),
-    col = colors[(i * 3 + 1) % 7],
-    model = i % 4;
-  shade(root, 0, 0, 1.2, 1.57);
-  box(body, ink, 0, 0.42, 0, 1.88, 0.36, 2.54, 0.15);
-  box(body, col, 0, 0.71, 0, 2.04, 0.59, 2.66, 0.16);
-  box(body, col, 0, 1, 0.86, 1.94, 0.19, 0.9, 0.075);
-  box(body, milk, 0, 0.43, 1.34, 2, 0.17, 0.16, 0.067);
-  box(body, ink, 0, 0.74, 1.335, 0.83, 0.254, 0.07, 0.032);
-  for (let j = -2; j <= 2; j++)
-    box(body, 0x819eb4, 0.14 * j, 0.74, 1.38, 0.052, 0.155, 0.04);
+  const root = group(scene),
+    body = group(root);
+  const col = [
+    0xff3469, 0x8658eb, 0x06bba1, 0xff692c, 0xffb400, 0x99ce25, 0x2185ef,
+  ][i];
+  const retro = i === 0 || i === 6,
+    mini = i === 1,
+    trail = i === 2 || i === 5,
+    race = i === 3,
+    taxi = i === 4;
+  const trim = trail || race ? ink : milk,
+    rim = 0xaac7dd,
+    tire = 0x172037;
+  const width = mini ? 1.89 : 2.02,
+    wheel = trail ? 0.419 : mini ? 0.335 : 0.371,
+    deck = trail ? 1.076 : race ? 0.907 : 1.004;
+  shade(root, 0, 0, 1.21, 1.58);
+  // Body and passenger compartment
+  box(body, tire, 0, 0.39, 0, 1.86, 0.29, 2.51, 0.135);
+  box(
+    body,
+    col,
+    0,
+    (deck + 0.344) / 2,
+    0,
+    width,
+    deck - 0.344,
+    2.655,
+    mini ? 0.284 : trail ? 0.118 : 0.217,
+  );
+  box(body, col, 0, deck - 0.014, 0.85, width - 0.124, 0.197, 0.944, 0.097);
+  box(body, ink, 0, deck - 0.024, -0.345, 1.741, 0.116, 1.555, 0.054);
+  box(body, 0x293552, 0, 1.198, -0.767, 1.548, 0.663, 0.244, 0.12);
   for (let s of [-1, 1]) {
-    for (let z of [-0.83, 0.83]) {
-      let w = cyl(body, 0x212337, s * 0.94, 0.37, z, 0.365, 0.28);
-      w.rotation.z = PI / 2;
-      cyl(body, milk, s * 1.09, 0.37, z, 0.2, 0.04).rotation.z = PI / 2;
-      cyl(body, ink, s * 1.12, 0.37, z, 0.1, 0.04).rotation.z = PI / 2;
-    }
-    box(body, 0xffffba, s * 0.694, 0.777, 1.32, 0.39, 0.243, 0.102, 0.06);
-    box(body, red, s * 0.71, 0.795, -1.32, 0.4, 0.2, 0.069, 0.02);
-    box(body, col, s * 0.91, 1.034, -0.43, 0.185, 0.32, 1.55, 0.06);
-    box(body, ink, s * 1.059, 1.225, 0.31, 0.27, 0.176, 0.225, 0.05);
-    if (model === 1 || model === 2)
-      for (let z of [-1, 0.34])
-        box(body, col, s * 0.87, 1.68, z, 0.113, 1.31, 0.127);
-  }
-  if (model === 1 || model === 2)
+    box(body, trim, s * 0.456, 1.457, -0.757, 0.422, 0.309, 0.211, 0.101);
     box(
       body,
-      model === 1 ? milk : col,
-      0,
-      2.35,
-      -0.35,
-      1.97,
-      0.189,
-      1.71,
-      0.09,
+      col,
+      s * (width / 2 - 0.092),
+      deck + 0.037,
+      -0.404,
+      0.185,
+      0.297,
+      1.64,
+      0.085,
     );
-  if (model === 3) box(body, ink, 0, 1.33, -1.16, 2, 0.14, 0.32, 0.044);
-  box(body, ink, 0, 1.2, -0.786, 1.54, 0.71, 0.25, 0.12);
+    box(
+      body,
+      trim,
+      s * (width / 2 - 0.093),
+      deck + 0.168,
+      -0.407,
+      0.192,
+      0.044,
+      1.64,
+      0.021,
+    );
+    box(body, trim, s * (width / 2), 0.815, -0.235, 0.045, 0.057, 0.29, 0.021);
+    box(body, ink, s * 1.005, 1.178, 0.295, 0.232, 0.051, 0.069, 0.022);
+    box(body, col, s * 1.107, 1.215, 0.29, 0.211, 0.16, 0.195, 0.074);
+    box(body, rim, s * 1.107, 1.222, 0.202, 0.166, 0.11, 0.046, 0.021);
+    if (taxi)
+      for (let j = -3; j <= 3; j++)
+        box(
+          body,
+          j % 2 ? milk : ink,
+          s * 1.014,
+          0.923,
+          j * 0.122,
+          0.026,
+          0.124,
+          0.122,
+        );
+    for (let z of [-0.838, 0.838]) {
+      const x = s * (width / 2 - 0.057);
+      cyl(body, tire, x, wheel, z, wheel, 0.306).rotation.z = PI / 2;
+      cyl(
+        body,
+        retro ? milk : rim,
+        x + s * 0.158,
+        wheel,
+        z,
+        wheel * 0.713,
+        0.034,
+      ).rotation.z = PI / 2;
+      cyl(
+        body,
+        trail ? ink : col,
+        x + s * 0.181,
+        wheel,
+        z,
+        wheel * 0.512,
+        0.037,
+      ).rotation.z = PI / 2;
+      cyl(body, rim, x + s * 0.202, wheel, z, wheel * 0.23, 0.045).rotation.z =
+        PI / 2;
+      // Rounded wheel arch trim
+      mesh(
+        body,
+        new T.TorusGeometry(wheel + 0.022, trail ? 0.066 : 0.04, 6, 18, PI),
+        trail ? ink : col,
+        x + s * 0.094,
+        wheel,
+        z,
+      ).rotation.y = PI / 2;
+    }
+    if (i === 6)
+      box(body, milk, s * (width / 2), 0.921, 0, 0.033, 0.091, 2.233, 0.016);
+    box(body, trim, s * (width / 2), 0.492, 0, 0.102, 0.088, 0.842, 0.04);
+    // Raised fenders, chrome bezels and lamps
+    let hx = s * (width / 2 - 0.303),
+      hy = deck - 0.193;
+    if (i === 0 || trail || mini) {
+      box(
+        body,
+        col,
+        hx,
+        deck - 0.187,
+        0.98,
+        0.539,
+        0.539,
+        0.842,
+        trail ? 0.128 : 0.243,
+      );
+      const radius = mini ? 0.176 : 0.193;
+      for (const [r, c, z] of [
+        [radius + 0.037, trim, 1.377],
+        [radius, ink, 1.4],
+        [radius - 0.025, 0xfff4a2, 1.42],
+      ]) {
+        cyl(body, c, hx, hy, z, r, 0.048).rotation.x = PI / 2;
+      }
+      orb(body, 0xffffff, hx - 0.042, hy + 0.044, 1.448, 0.068, 0.065, 0.015);
+    } else {
+      for (const [w, h, c, z] of [
+        [0.497, 0.213, ink, 1.318],
+        [0.421, 0.128, 0xfff3ac, 1.356],
+        [0.342, 0.044, 0xffffff, 1.385],
+      ])
+        box(body, c, hx, hy, z, w, h, 0.067, 0.033).rotation.z =
+          s * (race ? 0.224 : 0.036);
+    }
+    box(body, 0xff8a08, hx, 0.548, 1.356, 0.186, 0.061, 0.069, 0.03);
+    box(body, ink, s * 0.709, 0.764, -1.316, 0.413, 0.222, 0.073, 0.036);
+    box(body, red, s * 0.709, 0.774, -1.356, 0.354, 0.16, 0.068, 0.033);
+    box(body, 0xffbd63, s * 0.793, 0.793, -1.397, 0.102, 0.084, 0.027, 0.013);
+  }
+  const gy = deck - 0.265;
+  box(
+    body,
+    retro ? rim : ink,
+    0,
+    gy,
+    1.334,
+    0.893,
+    trail ? 0.442 : 0.327,
+    0.085,
+    0.042,
+  );
+  box(body, ink, 0, gy, 1.378, 0.791, trail ? 0.39 : 0.252, 0.054, 0.027);
+  if (trail)
+    for (let j = -3; j <= 3; j++)
+      box(body, col, j * 0.111, gy, 1.415, 0.049, 0.305, 0.042, 0.02);
+  else
+    for (let j = -1; j <= 1; j++)
+      box(
+        body,
+        race ? 0x436075 : rim,
+        0,
+        gy + j * 0.063,
+        1.412,
+        0.684,
+        0.021,
+        0.037,
+        0.01,
+      );
+  for (const s of [-1, 1]) {
+    box(body, trim, 0, 0.422, s * 1.336, width, 0.147, 0.229, 0.073);
+    box(body, ink, s * 0.712, 0.43, 1.384, 0.146, 0.184, 0.201, 0.053);
+    if (i === 0 || race) {
+      box(
+        body,
+        trim,
+        s * 0.133,
+        deck + 0.086,
+        0.862,
+        race ? 0.171 : 0.086,
+        0.015,
+        0.756,
+        0.007,
+      );
+      box(
+        body,
+        trim,
+        s * 0.133,
+        deck - 0.036,
+        1.312,
+        race ? 0.171 : 0.086,
+        0.105,
+        0.035,
+        0.014,
+      );
+    }
+  }
+  box(body, rim, 0, 0.683, -1.352, 0.549, 0.256, 0.058, 0.028);
+  box(body, 0xffca39, 0, 0.679, -1.387, 0.491, 0.186, 0.024, 0.011);
+  for (let j = -2; j <= 2; j++)
+    box(body, ink, j * 0.072, 0.683, -1.405, 0.037, 0.092, 0.015);
+  if (i === 6) {
+    box(body, milk, 0, 1.089, 0.915, 1.283, 0.035, 0.174, 0.017);
+  }
+  if (retro || mini) {
+    orb(body, gold, 0, gy, 1.446, 0.106, 0.071, 0.026);
+    orb(body, col, 0, gy, 1.47, 0.063, 0.037, 0.014);
+  }
+  if (mini || taxi || i === 6) {
+    const top = mini ? 2.679 : 2.546;
+    for (let s of [-1, 1]) {
+      box(body, col, s * 0.839, 1.754, -0.975, 0.171, 1.592, 0.269, 0.073);
+      box(
+        body,
+        trim,
+        s * 0.844,
+        1.781,
+        0.292,
+        0.084,
+        1.569,
+        0.106,
+        0.041,
+      ).rotation.x = -0.141;
+    }
+    box(
+      body,
+      mini || i === 6 ? milk : col,
+      0,
+      top,
+      -0.365,
+      1.938,
+      0.216,
+      1.743,
+      0.107,
+    );
+    if (taxi) {
+      box(body, ink, 0, top + 0.24, -0.039, 0.768, 0.276, 0.364, 0.074);
+      sign(
+        body,
+        "TAXI",
+        0,
+        top + 0.29,
+        0.169,
+        0.69,
+        0.223,
+        "#ffdd4e",
+        "#132546",
+      );
+    }
+  } else if (trail) {
+    for (let s of [-1, 1])
+      cyl(body, ink, s * 0.821, 1.751, -0.769, 0.063, 1.404);
+    box(body, ink, 0, 2.444, -0.769, 1.765, 0.135, 0.147, 0.065);
+    if (i === 2)
+      for (let j = -1; j <= 1; j++)
+        cyl(body, 0xffdc7e, 0.279 * j, 2.528, -0.723, 0.102, 0.108).rotation.x =
+          PI / 2;
+    cyl(body, tire, 0, 1.014, -1.372, 0.364, 0.22).rotation.x = PI / 2;
+    cyl(body, rim, 0, 1.014, -1.493, 0.198, 0.041).rotation.x = PI / 2;
+  } else if (race) {
+    for (let s of [-1, 1])
+      box(body, ink, s * 0.586, 1.202, -1.148, 0.106, 0.393, 0.144);
+    box(body, ink, 0, 1.395, -1.15, 2.029, 0.112, 0.329, 0.051);
+  }
+  ring(body, ink, 0, 1.134, 0.348, 0.287, 0.041).rotation.x = -0.361;
+  box(body, ink, 0, 1.149, 0.34, 0.577, 0.065, 0.065, 0.03);
+  for (let s of [-1, 1]) {
+    const arm = box(
+      body,
+      complexions[i],
+      s * 0.365,
+      1.166,
+      0.183,
+      0.154,
+      0.153,
+      0.368,
+      0.074,
+    );
+    arm.rotation.y = -s * 0.396;
+    orb(body, complexions[i], s * 0.286, 1.179, 0.331, 0.102, 0.102, 0.089);
+  }
   batch(body);
-  let driver = person(root, i + 1);
-  driver.a.position.set(0, 0.48, -0.137);
+  const driver = person(root, i + 1);
+  driver.a.position.set(0, trail ? 0.565 : 0.524, -0.137);
   driver.a.scale.setScalar(0.88);
   cars.push({ root, driver, body, buggy: rover(root, i) });
 }
@@ -478,8 +955,8 @@ for (let i = 1; i < 4; i++) {
 let cop = person(station, 0, true);
 cop.a.position.set(0, 0.74, 0.358);
 cop.a.scale.setScalar(0.9);
-let pole = group(scene, 0.415, 0.855, 1.68);
-box(scene, gold, 0.415, 0.51, 1.68, 0.26, 1.02, 0.275, 0.04);
+let pole = group(scene, 0.415, 0.545, 1.68);
+box(scene, gold, 0.415, 0.36, 1.68, 0.26, 0.72, 0.275, 0.04);
 for (let i = 0; i < 10; i++)
   box(pole, i % 2 ? milk : red, -0.136 - i * 0.271, 0, 0, 0.272, 0.144, 0.14);
 batch(pole);
@@ -1403,6 +1880,10 @@ let lastSky = "";
 export function rotateCar() {
   cars.push(cars.shift());
 }
+function blink(t, seed) {
+  const phase = (t + seed * 0.537) % (3.81 + seed * 0.13);
+  return 0.09 + 0.91 * smooth(Math.abs(phase - 0.088) / 0.083);
+}
 export function draw(s, dt) {
   clock += dt;
   let t = s.elapsed ?? clock,
@@ -1556,10 +2037,12 @@ export function draw(s, dt) {
     driver.head.rotation.y = i
       ? 0.15 * sin(t + i)
       : (s.space ? 0.19 : 0.42) * (1 - f);
+    driver.eyes.scale.y = blink(t, i);
     driver.head.rotation.x = 0.065 * sin(t * 5 + i);
   });
   pole.rotation.z = -1.53 * Math.min(1, f * 9, (1 - f) * 6);
   cop.head.rotation.y = (s.space ? -0.22 : -0.54) + 0.15 * sin(t * 2);
+  cop.eyes.scale.y = blink(t, 8);
   cop.head.rotation.x = 0.09 * sin(t * (s.talk ? 12 : 2));
   pan += (Number(s.queueView) - pan) * Math.min(1, dt * 3);
   let follow = exit ? smooth(f / 0.28) * (1 - smooth((f - 0.77) / 0.23)) : 0;

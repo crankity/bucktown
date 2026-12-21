@@ -424,9 +424,7 @@ body.director {
 .mapping button:last-of-type {
   color: #ffbfc9;
 }
-#open {
-  background: #243b5e;
-}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -453,9 +451,7 @@ button:disabled {
 .director #status {
   white-space: normal;
 }
-.director #ai {
-  max-width: 55ch;
-}
+
 #gift[data-icon]:not([data-icon=""]) {
   padding-left: 9cqw;
   background-size: 6cqw;
@@ -528,7 +524,9 @@ button:disabled {
   outline: 2px solid #ffd044;
   outline-offset: -2px;
 }
-#updates summary {
+#updates .versionHeading {
+  font: 13px/1.45 system-ui;
+  margin-top: 8px;
   color: #9fbfff;
 }
 #version {

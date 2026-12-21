@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 where node >nul 2>&1 || goto missing
-if not exist node_modules\playwright-core\package.json (
+if not exist node_modules\electron-updater\package.json (
   call npm ci --ignore-scripts --no-fund --no-audit
   if errorlevel 1 goto failed
 )
