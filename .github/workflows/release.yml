@@ -1,0 +1,47 @@
+name: Publish Gatehouse
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type "push release" to publish the current version on main'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: gatehouse-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'crankity/inthistown' && github.actor == 'crankity' && github.run_attempt == 1
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Require explicit release instruction
+        env:
+          CONFIRM: ${{ inputs.confirmation }}
+        run: |
+          if ($env:CONFIRM -cne 'push release') { throw 'Release not authorized' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm run setup
+      - run: .\native\compile.cmd
+      - run: npm test
+      - run: npm run pack
+      - run: node verify-release.cjs
+      - name: Publish Windows downloads and update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = "build/portable/Gatehouse-Setup-$version.exe"
+          gh release create "v$version" $setup "$setup.blockmap" build/portable/latest.yml build/portable/Gatehouse.exe --target "$env:GITHUB_SHA" --title "Gatehouse $version" --generate-notes --latest

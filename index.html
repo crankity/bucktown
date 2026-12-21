@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="data:," /><title>Gatehouse • LIVE</title>
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <canvas></canvas>
+    <header>
+      <div class="count"><small>POPULATION</small><b id="pop">0</b></div>
+      <section>
+        <strong id="town">Bellwick</strong><span id="timer">2:00</span>
+      </section>
+      <div class="count"><small>DECLINED</small><b id="no">0</b></div>
+    </header>
+    <div id="gift"></div>
+    <div id="who" hidden><img id="mini" alt="" /><span id="tag"></span></div>
+    <article id="card">
+      <div class="bar"><span id="form"></span><span id="num"></span></div>
+      <div class="paper">
+        <img id="avatar" alt="Viewer profile" />
+        <div>
+          <b id="name"></b>
+          <div id="job"></div>
+        </div>
+      </div>
+      <div id="rule"></div>
+      <div id="stamp"></div>
+    </article>
+    <div id="speech"><em id="speaker"></em><span id="line"></span></div>
+    <footer>
+      <span id="prompt">Type a town rule in chat</span
+      ><span id="waiting"></span>
+    </footer>
+    <div id="wipe"></div>
+    <div id="flash"></div>
+  </main>
+  <aside>
+    <h1>Gatehouse <i>DIRECTOR</i></h1>
+    <details id="updates" hidden>
+      <summary>Game updates · <span id="version"></span></summary>
+      <p role="status" id="updateStatus"></p>
+      <div class="row">
+        <button id="updateAction">Check for updates</button
+        ><button id="releases">Releases ↗</button>
+      </div>
+    </details>
+    <div id="activity"></div>
+    <div class="row">
+      <button id="demo">Demo on</button><button id="audio">Enable sound</button
+      ><button id="out">Show game ↗</button>
+    </div>
+    <p id="soundStatus">Enable sound to hear both voices.</p>
+    <details id="voices">
+      <summary>Officer &amp; applicant voices</summary>
+      <div class="row">
+        <select id="preset" aria-label="Local officer voice">
+          <option value="am_adam">Kokoro · Adam</option>
+          <option value="am_onyx">Kokoro · Onyx</option>
+          <option value="am_fenrir">Kokoro · Fenrir</option></select
+        ><button id="listen">Preview</button>
+      </div>
+      <label for="rate">Speed + pitch <output id="factor">1.35×</output></label>
+      <input id="rate" type="range" min="1" max="1.5" step=".01" value="1.35" />
+      <div class="row">
+        <button data-rate="1.3">1.30×</button
+        ><button data-rate="1.35">1.35×</button
+        ><button data-rate="1.4">1.40×</button>
+      </div>
+      <p>
+        Runs locally. The Adam preset is from Kokoro. Applicant voices stay at
+        normal speed.
+      </p>
+      <label for="applicants">Applicant voices</label>
+      <div class="row">
+        <select id="applicants">
+          <option value="mixed">Mixed · four voices</option>
+          <option value="am_michael">Michael</option>
+          <option value="am_puck">Puck</option>
+          <option value="af_heart">Heart</option>
+          <option value="af_bella">Bella</option></select
+        ><button id="hearApplicant">Preview</button>
+      </div>
+      <p>Each viewer keeps their voice during the session.</p>
+      <label for="verdict">Verdict audio</label>
+      <select id="verdict">
+        <option value="synth">Same officer for the whole reply</option>
+        <option value="original">Local denial clip if installed</option>
+        <option value="custom">Use my saved clips</option>
+      </select>
+      <div id="clips" hidden>
+        <p>
+          Choose short MP3 or WAV clips you can use. Missing clips use the
+          selected officer. Each clip plays at its original speed.
+        </p>
+        <label
+          >Approved<input
+            id="approved"
+            type="file"
+            accept="audio/mpeg,audio/wav"
+        /></label>
+        <label
+          >Denied<input id="denied" type="file" accept="audio/mpeg,audio/wav"
+        /></label>
+        <p id="clipInfo"></p>
+        <button id="forget">Remove saved clips</button>
+      </div>
+    </details>
+    <h3>TikTok LIVE Studio</h3>
+    <div class="row">
+      <button id="inspect">Preview reader</button
+      ><button id="live">Start live reader</button>
+    </div>
+    <div id="status">Offline · Demo entries only</div>
+    <details>
+      <summary>Chat panel crop &amp; reader preview</summary>
+      <p>
+        Left, top, width, height as percentages of Studio. Keep Studio restored.
+        Window capture works behind other windows.
+      </p>
+      <div class="row" id="crop"></div>
+      <p>
+        Profile photo left edge, diameter and vertical adjustment in pixels from
+        the chat crop. Use 0 diameter to disable. Restart preview to apply.
+      </p>
+      <div class="row" id="photoCrop"></div>
+      <pre id="preview"></pre>
+    </details>
+    <h3>Freebuff web</h3>
+    <div class="row"><button id="open">Open Freebuff</button></div>
+    <div class="row">
+      <button id="connect">Connect in Edge</button
+      ><button id="arm">Enable chat AI</button>
+    </div>
+    <p id="ai">
+      Local replies on. Open Freebuff uses your default browser. For automation,
+      connect in a separate Edge session and sign in to Chat before enabling AI.
+    </p>
+    <h3>Local AI (Ollama)</h3>
+    <div class="row">
+      <select id="model" aria-label="Local AI model"></select
+      ><button id="findModels">Find models</button>
+    </div>
+    <div class="row">
+      <button id="getOllama">Get Ollama ↗</button
+      ><button id="localArm">Enable local AI</button>
+    </div>
+    <p id="localInfo"></p>
+    <h3>Test an entry</h3>
+    <form id="entry">
+      <input id="user" value="River" maxlength="26" /><input
+        id="text"
+        value="It snows everyday"
+        maxlength="104"
+      /><button>Add</button>
+    </form>
+    <h3>Gift mapping</h3>
+    <div class="mapHead">
+      <span>GIFT</span><span>EVENT</span><span>SEC</span>
+    </div>
+    <div id="maps"></div>
+    <div class="row">
+      <button id="add">+ Gift</button><button id="save">Save mappings</button>
+    </div>
+    <p>
+      Seconds for timed events. Rose moves one place per gift. ▶ tests an
+      effect locally.
+    </p>
+    <h3>Scene controls</h3>
+    <div class="row">
+      <button id="next">Next town</button><button id="rain">Rain / snow</button
+      ><button id="reset">Clear effects</button>
+    </div>
+    <h3>Weather and time</h3>
+    <div class="row">
+      <button data-sky="weather" value="clear">clear</button
+      ><button data-sky="weather" value="rain">rain</button
+      ><button data-sky="weather" value="snow">snow</button
+      ><button data-sky="weather" value="storm">storm</button>
+    </div>
+    <div class="row">
+      <button data-sky="light" value="cycle">cycle</button
+      ><button data-sky="light" value="dawn">dawn</button
+      ><button data-sky="light" value="day">day</button
+      ><button data-sky="light" value="sunset">sunset</button
+      ><button data-sky="light" value="night">night</button>
+    </div>
+    <p>
+      Approved weather and daylight rules last until replaced or the next town.
+    </p>
+    <p id="log"></p>
+    <details>
+      <summary>Moderation</summary>
+      <p id="modInfo">Automod on · 0 blocked</p>
+      <p>Additional blocked phrases, separated by commas</p>
+      <input id="block" placeholder="Blocked words" /><button id="store">
+        Save
+      </button>
+    </details>
+  </aside>
+  <dialog id="giftPicker" aria-labelledby="giftTitle">
+    <div class="row">
+      <strong id="giftTitle">Choose a gift</strong
+      ><button id="closeGifts" aria-label="Close">×</button>
+    </div>
+    <input
+      type="search"
+      autofocus
+      id="giftSearch"
+      placeholder="Search gifts"
+      aria-label="Search gifts"
+    />
+    <div id="giftOptions"></div>
+  </dialog>
+  <script type="module" src="game.js"></script>
+</html>

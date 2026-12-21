@@ -1,0 +1,35 @@
+{
+  "name": "gatehouse-source",
+  "version": "1.0.0",
+  "description": "A customizable 3D town checkpoint game for vertical livestreams",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node setup.cjs",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "format": "prettier --write \"*.js\" \"*.cjs\" \"*.html\" \"*.css\" \"test/*.js\"",
+    "browser": "node server.cjs --open",
+    "pack": "node package-app.cjs"
+  },
+  "dependencies": {
+    "@fontsource/nunito": "5.3.1",
+    "electron-updater": "6.8.11",
+    "kokoro-js": "1.2.1",
+    "onnxruntime-node": "1.21.0",
+    "phonemizer": "1.2.1",
+    "playwright-core": "1.66.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "electron": "^42.11.18",
+    "electron-builder": "^26.18.0",
+    "js-yaml": "4.3.3",
+    "prettier": "3.6.2"
+  },
+  "main": "desktop.cjs"
+}

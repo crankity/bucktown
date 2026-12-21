@@ -1,0 +1,190 @@
+const { app, BrowserWindow, screen, dialog } = require("electron");
+const fs = require("node:fs"),
+  path = require("node:path");
+const checking = process.argv.includes("--smoke-test");
+const dataDir = path.join(
+  app.getPath("appData"),
+  checking
+    ? "Gatehouse-Fixed-Test"
+    : app.isPackaged
+      ? "Gatehouse Desktop"
+      : "Gatehouse Editor",
+);
+app.setPath("userData", dataDir);
+let director,
+  game,
+  bridge,
+  closing = false;
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (director) {
+      director.show();
+      director.focus();
+    }
+  });
+  app.on("before-quit", () => {
+    closing = true;
+    bridge?.stop();
+  });
+  app.on("window-all-closed", () => app.quit());
+  app
+    .whenReady()
+    .then(async () => {
+      const port = checking ? 48934 : app.isPackaged ? 48933 : 48932;
+      const base = "http://127.0.0.1:" + port;
+      process.env.GATEHOUSE_PORT = String(port);
+      process.env.GATEHOUSE_PROFILE = dataDir;
+      bridge = require("./server.cjs");
+      await bridge.ready;
+      const bounds = screen.getPrimaryDisplay().workArea;
+      let h = Math.min(968, bounds.height - 65),
+        w = Math.round((h * 9) / 16),
+        panelWidth = Math.min(490, Math.max(404, bounds.width - w - 65));
+      let x = Math.floor(bounds.x + (bounds.width - w - panelWidth - 32) / 2),
+        y = Math.floor(bounds.y + (bounds.height - h - 40) / 2);
+      function make(title, width, left) {
+        let win = new BrowserWindow({
+          title,
+          x: left,
+          y,
+          width,
+          height: h,
+          useContentSize: true,
+          minWidth: title === "Gatehouse Director" ? 385 : 235,
+          minHeight: 420,
+          show: false,
+          backgroundColor: "#172239",
+          autoHideMenuBar: true,
+          webPreferences: {
+            nodeIntegration: false,
+            preload:
+              title === "Gatehouse Director"
+                ? path.join(__dirname, "preload.cjs")
+                : undefined,
+            sandbox: true,
+            contextIsolation: true,
+            backgroundThrottling: false,
+          },
+        });
+        win.setMenu(null);
+        win.webContents.on("will-navigate", (e, url) => {
+          if (!url.startsWith(base + "/")) e.preventDefault();
+        });
+        win.webContents.setWindowOpenHandler(({ url }) => {
+          if (url === base + "/?feed") {
+            game.show();
+            game.focus();
+          }
+          return { action: "deny" };
+        });
+        return win;
+      }
+      game = make("Gatehouse Game", w, x);
+      director = make("Gatehouse Director", panelWidth, x + w + 22);
+      require("./updates.cjs").connect(director, base);
+      game.on("close", (e) => {
+        if (!closing) {
+          e.preventDefault();
+          game.hide();
+        }
+      });
+      director.on("closed", () => {
+        closing = true;
+        app.quit();
+      });
+      await Promise.all([
+        game.loadURL(base + "/?feed"),
+        director.loadURL(base + "/"),
+      ]);
+      if (!checking) {
+        game.show();
+        director.show();
+        return;
+      }
+      const folder = path.join(dataDir, "checks");
+      fs.mkdirSync(folder, { recursive: true });
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const click = (id) =>
+        director.webContents.executeJavaScript(
+          "document.getElementById('" + id + "').click()",
+        );
+      const shot = async (win, id) =>
+        fs.writeFileSync(
+          path.join(folder, id + ".png"),
+          (await win.webContents.capturePage()).toPNG(),
+        );
+      await wait(2400);
+      if (
+        await director.webContents.executeJavaScript(
+          "document.querySelector('#demo').textContent==='Start demo'",
+        )
+      )
+        await click("demo");
+      await wait(2000);
+      await shot(director, "director");
+      const inspect = (code) => director.webContents.executeJavaScript(code);
+      const updates = await inspect(
+        process.argv.includes("--test-update-check")
+          ? "gatehouseUpdates.run('check')"
+          : "gatehouseUpdates.run('status')",
+      );
+      await inspect(
+        "document.querySelector('#updates').open=true;document.querySelector('#voices').open=true",
+      );
+      await wait(350);
+      await shot(director, "voices");
+      await inspect(
+        "document.querySelector('#updates').open=false;document.querySelector('#voices').open=false",
+      );
+      await inspect("document.querySelector('.giftChoice').click()");
+      const icons = await inspect(
+        "Promise.all([...document.querySelectorAll('#giftOptions img')].map(i=>i.decode())).then(a=>a.length)",
+      );
+      await wait(300);
+      await shot(director, "picker");
+      await click("closeGifts");
+      await inspect(
+        "document.querySelector('#maps').scrollIntoView({block:'center'})",
+      );
+      await wait(300);
+      await shot(director, "mappings");
+      for (let n = 0; n < 3; n++) {
+        if (n) {
+          await click("next");
+          await wait(3500);
+        }
+        await shot(game, "town" + n);
+      }
+      await director.webContents.executeJavaScript(
+        "document.querySelector('[title=\"Test gift\"]').click()",
+      );
+      await wait(1300);
+      await shot(game, "moon");
+      await click("demo");
+      await wait(1300);
+      const stopped = await game.webContents.executeJavaScript(
+        "document.querySelector('#card').hidden",
+      );
+      const voice = await director.webContents.executeJavaScript(
+        "fetch('/voice',{method:'POST',headers:{'X-Gatehouse':'1'},body:JSON.stringify({cop:true,line:'Hello there!'})}).then(r=>r.headers.get('content-type'))",
+      );
+      fs.writeFileSync(
+        path.join(folder, "result.json"),
+        JSON.stringify({
+          stopped,
+          voice,
+          updates,
+          icons,
+          packaged: app.isPackaged,
+        }),
+      );
+      app.quit();
+    })
+    .catch((e) => {
+      if (checking) fs.writeFileSync(path.join(dataDir, "error.txt"), e.stack);
+      else dialog.showErrorBox("Gatehouse startup", e.message);
+      app.exit(1);
+    });
+}
