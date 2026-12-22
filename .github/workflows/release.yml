@@ -1,4 +1,4 @@
-name: Publish Gatehouse
+name: Publish Bucktown
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gatehouse-release
+  group: bucktown-release
   cancel-in-progress: false
 jobs:
   release:
@@ -43,5 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $setup = "build/portable/Gatehouse-Setup-$version.exe"
-          gh release create "v$version" $setup "$setup.blockmap" build/portable/latest.yml build/portable/Gatehouse.exe --target "$env:GITHUB_SHA" --title "Gatehouse $version" --generate-notes --latest
+          $setup = "build/portable/Bucktown-Setup-$version.exe"
+          git archive --format=zip --prefix=Bucktown-Source/ -o build/portable/Bucktown-Source.zip HEAD
+          if ($LASTEXITCODE) { throw 'Source archive failed' }
+          gh release create "v$version" $setup "$setup.blockmap" build/portable/latest.yml build/portable/Bucktown.exe build/portable/Bucktown-Source.zip --target "$env:GITHUB_SHA" --title "Bucktown v$version" --notes "Download Bucktown-Setup-$version.exe for Windows with in-app updates, Bucktown.exe to run without installing, or Bucktown-Source.zip to edit the game. Windows builds are unsigned. The blockmap and latest.yml files are for automatic updates." --generate-notes --latest

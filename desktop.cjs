@@ -5,12 +5,22 @@ const checking = process.argv.includes("--smoke-test");
 const dataDir = path.join(
   app.getPath("appData"),
   checking
-    ? "Gatehouse-Fixed-Test"
+    ? "Bucktown-Fixed-Test"
     : app.isPackaged
-      ? "Gatehouse Desktop"
-      : "Gatehouse Editor",
+      ? "Bucktown Desktop"
+      : "Bucktown Editor",
 );
-app.setPath("userData", dataDir);
+// Keep settings for users who already ran the original desktop or editor.
+const previous = path.join(
+  app.getPath("appData"),
+  app.isPackaged ? "Gatehouse Desktop" : "Gatehouse Editor",
+);
+app.setPath(
+  "userData",
+  !checking && !fs.existsSync(dataDir) && fs.existsSync(previous)
+    ? previous
+    : dataDir,
+);
 let director,
   game,
   bridge,
@@ -34,8 +44,8 @@ if (!app.requestSingleInstanceLock()) {
     .then(async () => {
       const port = checking ? 48934 : app.isPackaged ? 48933 : 48932;
       const base = "http://127.0.0.1:" + port;
-      process.env.GATEHOUSE_PORT = String(port);
-      process.env.GATEHOUSE_PROFILE = dataDir;
+      process.env.BUCKTOWN_PORT = String(port);
+      process.env.BUCKTOWN_PROFILE = app.getPath("userData");
       bridge = require("./server.cjs");
       await bridge.ready;
       const bounds = screen.getPrimaryDisplay().workArea;
@@ -52,7 +62,7 @@ if (!app.requestSingleInstanceLock()) {
           width,
           height: h,
           useContentSize: true,
-          minWidth: title === "Gatehouse Director" ? 385 : 235,
+          minWidth: title === "Bucktown Director" ? 385 : 235,
           minHeight: 420,
           show: false,
           backgroundColor: "#172239",
@@ -60,7 +70,7 @@ if (!app.requestSingleInstanceLock()) {
           webPreferences: {
             nodeIntegration: false,
             preload:
-              title === "Gatehouse Director"
+              title === "Bucktown Director"
                 ? path.join(__dirname, "preload.cjs")
                 : undefined,
             sandbox: true,
@@ -81,8 +91,8 @@ if (!app.requestSingleInstanceLock()) {
         });
         return win;
       }
-      game = make("Gatehouse Game", w, x);
-      director = make("Gatehouse Director", panelWidth, x + w + 22);
+      game = make("Bucktown Game", w, x);
+      director = make("Bucktown Director", panelWidth, x + w + 22);
       require("./updates.cjs").connect(director, base);
       game.on("close", (e) => {
         if (!closing) {
@@ -132,8 +142,8 @@ if (!app.requestSingleInstanceLock()) {
         throw Error("Director update controls missing");
       const updates = await inspect(
         process.argv.includes("--test-update-check")
-          ? "gatehouseUpdates.run('check')"
-          : "gatehouseUpdates.run('status')",
+          ? "bucktownUpdates.run('check')"
+          : "bucktownUpdates.run('status')",
       );
       await inspect("document.querySelector('#voices').open=true");
       await wait(350);
@@ -194,7 +204,7 @@ if (!app.requestSingleInstanceLock()) {
         "document.querySelector('#card').hidden",
       );
       const voice = await director.webContents.executeJavaScript(
-        "fetch('/voice',{method:'POST',headers:{'X-Gatehouse':'1'},body:JSON.stringify({cop:true,line:'Hello there!'})}).then(r=>r.headers.get('content-type'))",
+        "fetch('/voice',{method:'POST',headers:{'X-Bucktown':'1'},body:JSON.stringify({cop:true,line:'Hello there!'})}).then(r=>r.headers.get('content-type'))",
       );
       fs.writeFileSync(
         path.join(folder, "result.json"),
@@ -210,7 +220,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     .catch((e) => {
       if (checking) fs.writeFileSync(path.join(dataDir, "error.txt"), e.stack);
-      else dialog.showErrorBox("Gatehouse startup", e.message);
+      else dialog.showErrorBox("Bucktown startup", e.message);
       app.exit(1);
     });
 }

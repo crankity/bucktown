@@ -6,6 +6,9 @@ export const defaults = [
   ["Donut", "Donuts", 35],
   ["Umbrella", "Rain", 25],
   ["Confetti", "Party", 12],
+  ["Heart Me", "Hearts", 12],
+  ["Money Gun", "Cash", 12],
+  ["Fireworks", "Finale", 16],
 ];
 export function clean(s) {
   return String(s)
@@ -396,6 +399,46 @@ function conversation(law) {
     lines,
     job: "Visitor",
   });
+  // Read the speaker's situation before matching words like "everyone" or "party".
+  if (
+    !/\b(?:should|must|make everyone|rule|what if|except me for)\b/.test(s) &&
+    /\b(?:except|without|but|excluding) (?:me|myself)\b|\b(?:left|leaving|counted) (?:me )?out\b|\b(?:didnt|never|wasnt|not) (?:get |been )?invited?\b|\b(?:no one|nobody) (?:ever )?(?:invites?|invited|asked|includes?|wants) me\b/.test(
+      s,
+    )
+  ) {
+    if (/\b(?:part(?:y|ies|ying|yin)|invited?|danc(?:e|ing))\b/.test(s))
+      return entry(
+        "left out of a party",
+        true,
+        "They went without you? Come on, I'll walk in with you.",
+        "You can be my plus-one. I was going to go alone.",
+        "Hey, I saved you a seat. Come sit with us.",
+      );
+    return entry(
+      "feeling left out",
+      true,
+      "Hey, there's room for you here. Come sit with us.",
+      "You can hang out with me. My break starts in a minute.",
+    );
+  }
+  if (
+    /\b(?:i feel|im|i am|ive been|i ve been) (?:really |so |pretty |a little )?(?:alone|lonely|left out|ignored|invisible|unwanted)\b|\b(?:no one|nobody) (?:likes|talks to|cares about) me\b|\bi (?:have no|dont have any) friends\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "lonely",
+      true,
+      "Pull up a chair. How's your day been?",
+      "I've got a little time. Want to keep me company?",
+    );
+  if (/\b(?:its|today is) my birthday\b/.test(s))
+    return entry(
+      "their birthday",
+      true,
+      "Happy birthday! You get the first slice of cake.",
+      "Happy birthday! Go on in, I'll find some candles.",
+    );
   if (
     /^(?:(?:hey|bro|pip|officer|lol|man) )*(?:(?:i|we) (?:really |so |absolutely )?(?:hate|despise|cant stand|dont like) (?:you|pip|this town)|hate you|you (?:suck|stink|are (?:so |a |an )*(?:stupid|dumb|ugly|idiot|loser|trash))|shut up|nobody likes you)(?: |$)/.test(
       s,
@@ -546,7 +589,7 @@ export function local(law, id, random = Math.random) {
   const hit = situations.find(([pattern]) => pattern.test(law));
   if (hit) return { ok, job: hit[1], line: hit[ok ? 2 : 3] };
   if (
-    /^(can we|what if|how about|everyone|everybody|nobody|all |can i|could we|there should|we should|lets )/i.test(
+    /^(can we|what if|how about|(?:everyone|everybody|nobody) (?:must|can|has to|should|gets)|all .+ must|can i|could we|there should|we should|lets)\b/i.test(
       law,
     )
   ) {
@@ -554,7 +597,7 @@ export function local(law, id, random = Math.random) {
       ok,
       job: "Town Planner",
       line: ok
-        ? "Let's try it for a day. You can help me get it started."
+        ? "All right. You get the first turn."
         : "Who's going to make sure that works for everyone?",
     };
   }

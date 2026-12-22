@@ -136,7 +136,7 @@ export function createEffects({
     );
   sign(
     rocket,
-    "G H   •   0 1",
+    "B T   •   0 1",
     0,
     3.203,
     1.128,
@@ -603,12 +603,93 @@ export function createEffects({
   const fireworks = Array.from({ length: 78 }, (_, i) =>
     glow(orb(festival, gold, 0, 0, 0, 0.07), colors[i % 6]),
   );
-  function draw(s, t) {
+  const love = group(scene),
+    bank = group(scene),
+    markers = group(scene);
+  const shape = new T.Shape();
+  shape.moveTo(0, -0.43);
+  shape.bezierCurveTo(-0.98, 0.31, -0.26, 0.69, 0, 0.26);
+  shape.bezierCurveTo(0.26, 0.69, 0.98, 0.31, 0, -0.43);
+  const heartGeo = new T.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelSize: 0.049,
+    bevelThickness: 0.055,
+    bevelSegments: 2,
+    curveSegments: 9,
+  });
+  const hearts = Array.from({ length: 28 }, (_, i) => {
+    const o = group(love);
+    mesh(o, heartGeo, [0xff2358, 0xff70a4, 0xff4a83][i % 3], 0, 0, 0);
+    orb(o, cream, -0.223, 0.249, 0.141, 0.074, 0.035, 0.018).rotation.z = 0.45;
+    return o;
+  });
+  const bills = Array.from({ length: 38 }, () => {
+    const o = group(bank);
+    box(o, 0x267151, 0, 0, 0, 0.822, 0.379, 0.022);
+    box(o, 0x99ed85, 0, 0, 0, 0.762, 0.313, 0.026);
+    orb(o, 0x248351, 0, 0, 0, 0.14, 0.14, 0.022);
+    for (const side of [-1, 1])
+      orb(o, 0xffd94d, 0.289 * side, 0, 0, 0.057, 0.057, 0.024);
+    batch(o);
+    return o;
+  });
+  const aura = glow(ring(markers, cream, 0, 0.092, 0, 1.57, 0.05), 0xff2360);
+  aura.rotation.x = PI / 2;
+  for (let j = 0; j < 2; j++)
+    for (let side of [-1, 1]) {
+      const tick = glow(
+        box(
+          markers,
+          cream,
+          side * 0.338,
+          0.102,
+          1.9 + j * 0.45,
+          0.843,
+          0.067,
+          0.176,
+        ),
+        j ? 0xffdf63 : 0xff5586,
+      );
+      tick.rotation.y = side * 0.53;
+    }
+  function draw(s, t, leader) {
+    love.visible = !!s.heartsAge && !s.blast;
+    if (love.visible)
+      hearts.forEach((o, j) => {
+        const age = s.heartsAge * 0.361 - j / 28,
+          f = age % 1;
+        o.visible = age > 0;
+        o.position.set(
+          (j % 2 ? -1 : 1) * (1.78 + 0.82 * rand(j) + 0.564 * sin(j + t * 2.1)),
+          0.51 + f * 7.95,
+          -8 * rand(j + 91) + 1.58,
+        );
+        o.scale.setScalar((0.48 + 0.61 * rand(j)) * Math.abs(sin(PI * f)));
+        o.rotation.set(0, 0.5 * sin(t * 2 + j), 0.35 * sin(j + t * 3));
+      });
+    bank.visible = !!s.cashAge && !s.blast;
+    if (bank.visible)
+      bills.forEach((o, j) => {
+        const age = s.cashAge * 0.391 - j / 38,
+          f = age % 1;
+        o.visible = age > 0;
+        o.position.set(
+          (j % 2 ? 1 : -1) * (3.66 - 3.19 * f + 1.17 * sin(j + f * 5)),
+          1.32 + 4 * f * (1 - f) * (3.85 + rand(j) * 2.18) - 1.32 * f,
+          -6 * rand(j + 3) + 1.83,
+        );
+        o.rotation.set(t * 3.264 + j, j + t * 1.876, t * 2.331 + j);
+      });
+    markers.visible = !!leader;
+    if (leader) {
+      markers.position.set(leader.x, 0, leader.z);
+      aura.material.opacity = 0.7 + 0.29 * sin(10 * t);
+    }
     detonate(s.blast);
     sweets.visible = !!s.donutAge && !s.blast;
     roses.visible = !!s.roseAge && !s.blast;
     storm.visible = !!s.rainAge && !s.blast;
-    festival.visible = !!s.partyAge && !s.blast;
+    festival.visible = !!(s.partyAge || s.finaleAge) && !s.blast;
     if (sweets.visible)
       pastries.forEach((o, j) => {
         const u = s.donutAge,
@@ -623,11 +704,17 @@ export function createEffects({
         o.rotation.set(t * 0.948 + j, sin(j + t * 1.6), j + t * 2.21);
         o.scale.setScalar(0.87 + 0.216 * rand(j));
       });
+    roses.position.set(0, 0, 0);
     if (roses.visible) {
-      const f = s.roseAge / 2.6;
+      const f = leader ? s.pass.progress : clamp(s.roseAge / 2.6);
       bloom.position.set(-2.19 + 0.15 * sin(f * 8), 1.75 + 2.56 * f, 1.62);
       bloom.rotation.set(0.416, t * 1.37, 0.32 * sin(f * 4));
       bloom.scale.setScalar(1.017 * sin(PI * f) ** 0.5);
+      if (leader) {
+        roses.position.set(leader.x, 0, leader.z);
+        bloom.position.set(0, 3.34 + 0.13 * sin(t * 7), -0.63);
+        bloom.rotation.x = 0.95;
+      }
       petals.forEach((o, j) => {
         const a = j * 2.4 + f * 6,
           r = 1.15 + rand(j) * 1.94;
@@ -636,6 +723,12 @@ export function createEffects({
           -0.36 + f * 7.62 - rand(j) * 2.31,
           1 + sin(a) * 1.057,
         );
+        if (leader)
+          o.position.set(
+            1.52 * cos(a),
+            0.67 + 0.585 * sin(j + t * 4),
+            1.74 * sin(a) - 1.21,
+          );
         o.rotation.set(t * 5 + j, t * 4, j + 3 * t);
       });
     }
@@ -665,10 +758,15 @@ export function createEffects({
     if (festival.visible)
       fireworks.forEach((o, j) => {
         const k = Math.floor(j / 26),
-          age = s.partyAge * 0.54 - k * 0.31,
+          age =
+            (s.finaleAge || s.partyAge) * (s.finaleAge ? 0.81 : 0.54) -
+            k * 0.31,
           f = age % 1,
           a = j * 2.4,
-          r = (1 - (1 - f) ** 3) * (1.34 + rand(j) * 1.63);
+          r =
+            (1 - (1 - f) ** 3) *
+            (1.34 + rand(j) * 1.63) *
+            (s.finaleAge ? 1.52 : 1);
         o.visible = age > 0;
         o.position.set(
           [-4.52, 4.31, -0.64][k] + r * cos(a),
@@ -677,6 +775,7 @@ export function createEffects({
         );
         o.rotation.z = a;
         o.scale.set(0.204 * (1 - f), 0.064, 0.068);
+        if (s.finaleAge) o.scale.multiplyScalar(1.72);
         o.material.opacity = 1 - f * f;
       });
   }

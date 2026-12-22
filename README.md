@@ -1,4 +1,4 @@
-# Gatehouse
+# Bucktown
 
 An editable Windows x64 livestream game. The Game window is the vertical broadcast feed. The Director controls the queue, gifts, audio, weather and towns. Closing the Director exits both windows. [See the operating guide](USAGE.txt).
 
@@ -10,7 +10,7 @@ In the desktop Director, open **Game updates** and choose **Check for updates**.
 
 Click a gift picture to search the 22 preset gifts or add a custom name. The game uses TikTok LIVE artwork in the picker and event banner. Custom names without artwork stay text-only. Donut and Doughnut both match the same gift.
 
-Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe event evacuates the town, clears the population and shows the impact, shock waves and crater before the street returns. Both sequences pause the current application and hide all game overlays through the transition. Rose, Donut, Umbrella and Confetti have their own visual effects. **Clear effects** returns to the regular scene.
+Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe event evacuates the town, clears the population and shows the impact, shock waves and crater before the street returns. Both sequences pause the current application and hide all game overlays through the transition. A Rose moves the sender up one place, with a passing shot when traffic is waiting at the booth. Heart Me releases hearts, Money Gun showers the street with bills and Fireworks lights up the night sky. Donut, Umbrella and Confetti also have visual effects. **Clear effects** returns to the regular scene.
 
 ## Officer dialogue
 
@@ -28,7 +28,7 @@ npm test
 npm start
 ```
 
-The editable edition uses port 48932 and its own Gatehouse Editor profile. The portable desktop edition uses port 48933 and Gatehouse Desktop. Neither uses the original browser version's port. Keep your unchanged copy elsewhere. To experiment independently, make a new folder from the ZIP. Each source checkout on the same Windows account shares the editor profile. Only run one editor at a time.
+The editable edition uses port 48932 and its own Bucktown Editor profile. The portable desktop edition uses port 48933 and Bucktown Desktop. Neither uses the original browser version's port. Keep your unchanged copy elsewhere. To experiment independently, make a new folder from the ZIP. Each source checkout on the same Windows account shares the editor profile. Only run one editor at a time.
 
 ## Edit and test
 
@@ -55,14 +55,14 @@ The included executable already has the compiled background reader. To compile i
 npm run pack
 ```
 
-The output includes `build/portable/Gatehouse.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for either reader. Minimized Studio windows cannot reliably supply frames. The game itself works offline.
+The output includes `build/portable/Bucktown.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for either reader. Minimized Studio windows cannot reliably supply frames. The game itself works offline.
 
 ## Publishing policy
 
 Only publish when the owner explicitly requests **push release**. Normal commits, pushes, tags, tests and packaging never trigger publication.
 
-Each release needs a unique, increasing x.y.z version in package.json and package-lock.json on main. For a subsequent patch, use `npm version patch --no-git-tag-version`, then commit and push the version change. The owner can run **Actions → Publish Gatehouse → Run workflow** on main with the exact confirmation `push release`. The workflow builds, tests, verifies the installer and publishes the matching tag and assets. Keep the installer, blockmap and latest.yml together. The desktop updater verifies the download against the published SHA-512 digest. Use the separate portable executable for a fresh portable copy.
+Keep local builds at v0.1.0 until the owner explicitly requests the first release. Each release needs a unique, increasing x.y.z version in package.json and package-lock.json on main. For a subsequent patch, use `npm version patch --no-git-tag-version`, then commit and push the version change. The owner can run **Actions → Publish Bucktown → Run workflow** on main with the exact confirmation `push release`. The workflow builds, tests, verifies the installer and publishes the matching tag and assets. Keep the installer, blockmap and latest.yml together. The desktop updater verifies the download against the published SHA-512 digest. Use the separate portable executable for a fresh portable copy.
 
 ## Sharing
 
-The original Gatehouse source is MIT-licensed. You may edit, fork and redistribute it with the license notice. See [third-party notices](NOTICES.md) for separate dependencies. The archive includes neither creator recordings nor account data. If distributing your own build, include the notices, verify rights for any added content, and make any required third-party source available.
+The original Bucktown source is MIT-licensed. You may edit, fork and redistribute it with the license notice. See [third-party notices](NOTICES.md) for separate dependencies. The archive includes neither creator recordings nor account data. If distributing your own build, include the notices, verify rights for any added content, and make any required third-party source available.

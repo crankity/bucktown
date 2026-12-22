@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeline, trigger, flightSeconds } from "../events.js";
+import {
+  timeline,
+  trigger,
+  flightSeconds,
+  moveCar,
+  passPose,
+} from "../events.js";
 import { local, ideas, safe } from "../rules.js";
 import officer from "../officer.cjs";
 
@@ -61,10 +67,33 @@ test("Both pet swap verdicts address what changed even with a generic model draf
     assert.equal(reply.line, result.line);
     assert.equal(reply.job, result.job);
   }
-  assert.match(ideas("dogs can read books").allow,/library cards/);
+  assert.match(ideas("dogs can read books").allow, /library cards/);
   assert.equal(ideas("dogs can sing opera"), undefined);
   assert.match(
     local("bikes become boats", 1, () => 0.9).line,
     /bikes into boats/,
   );
+});
+test("Rose swaps cars through a passing lane and keeps the gate clear", () => {
+  const order = [0, 1, 2, 3, 4, 5, 6];
+  moveCar(order, 3, 2);
+  assert.deepEqual(order, [0, 1, 3, 2, 4, 5, 6]);
+  const pose = (i, progress) => passPose(i, { from: 3, to: 2, progress });
+  assert.equal(pose(2, 0).slot, 3);
+  assert.equal(pose(3, 0).slot, 2);
+  assert.ok(pose(2, 0.5).x < -3);
+  assert.equal(pose(3, 0.5).x, 0);
+  for (const i of order) assert.equal(pose(i, 1).slot, i);
+});
+test("new gifts expire independently", () => {
+  const timers = {};
+  for (const [effect, age] of [
+    ["Hearts", "heartsAge"],
+    ["Cash", "cashAge"],
+    ["Finale", "finaleAge"],
+  ]) {
+    trigger(timers, effect, 4, 12);
+    assert.ok(timeline(timers, 6)[age] > 0);
+    assert.equal(timeline(timers, 16)[age], 0);
+  }
 });

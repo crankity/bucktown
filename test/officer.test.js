@@ -138,3 +138,21 @@ test("offline decisions distinguish an insult from negation, hardship and frustr
     assert.equal(local(law, 2, () => 0.99).ok, true, law);
   }
 });
+test("Pip notices exclusion even when the message starts like a rule", async () => {
+  for (const law of [
+    "everyones out partying except me",
+    "they went to the party without me",
+    "no one invited me",
+  ]) {
+    const context = ideas(law);
+    assert.equal(local(law, 109).job, "Visitor");
+    const { askLocal } = setup({
+      allow: true,
+      job: "Town Planner",
+      line: "Let's try it for a day. You can help me get it started.",
+    });
+    const reply = await askLocal({ law, ideas: context });
+    assert.equal(reply.ok, true);
+    assert.ok(context.lines.includes(reply.line));
+  }
+});

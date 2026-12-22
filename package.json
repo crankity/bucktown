@@ -1,6 +1,6 @@
 {
-  "name": "gatehouse-source",
-  "version": "1.0.3",
+  "name": "bucktown-source",
+  "version": "0.1.0",
   "description": "A customizable 3D town checkpoint game for vertical livestreams",
   "license": "MIT",
   "private": true,

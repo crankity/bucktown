@@ -88,11 +88,11 @@ function includeModule(dir) {
 }
 includeModule("node_modules/electron-updater");
 const manifest = {
-  name: "gatehouse-desktop",
+  name: "bucktown-desktop",
   type: "module",
   description: meta.description,
   version: meta.version,
-  author: "Gatehouse contributors",
+  author: "Bucktown contributors",
   main: "desktop.cjs",
   license: "MIT",
 };
@@ -102,8 +102,8 @@ build({
   publish: "never",
   targets: Platform.WINDOWS.createTarget(["nsis", "portable"], Arch.x64),
   config: {
-    appId: "io.gatehouse.director",
-    productName: "Gatehouse",
+    appId: "io.bucktown.director",
+    productName: "Bucktown",
     electronDist: p.resolve("node_modules/electron/dist"),
     electronVersion: require("electron/package.json").version,
     directories: { app: stage, output: p.resolve("build/portable") },
@@ -129,10 +129,10 @@ build({
     nsis: {
       oneClick: false,
       perMachine: false,
-      artifactName: "Gatehouse-Setup-${version}.exe",
+      artifactName: "Bucktown-Setup-${version}.exe",
       differentialPackage: true,
     },
-    portable: { artifactName: "Gatehouse.exe", requestExecutionLevel: "user" },
+    portable: { artifactName: "Bucktown.exe", requestExecutionLevel: "user" },
     compression: "normal",
   },
 }).catch((e) => {

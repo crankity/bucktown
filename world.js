@@ -1,3 +1,4 @@
+import { passPose } from "./events.js";
 import { drivers } from "./applicants.js";
 import { createEffects } from "./effects.js";
 import * as T from "./three.module.min.js";
@@ -2000,9 +2001,7 @@ const effects = createEffects({
   sign,
   batch,
 });
-export function rotateCar() {
-  cars.push(cars.shift());
-}
+
 function blink(t, seed) {
   const phase = (t + seed * 0.537) % (3.81 + seed * 0.13);
   return 0.09 + 0.91 * smooth(Math.abs(phase - 0.088) / 0.083);
@@ -2023,7 +2022,7 @@ export function draw(s, dt) {
   );
   lift.position.set(6 * sin(0.19 * t), 6.71 + 0.81 * sin(0.19 * t), -18);
   lift.rotation.z = 0.135;
-  let phase = s.phase ?? 0,
+  let phase = s.finaleAge ? 0.5 : (s.phase ?? 0),
     day = cos(phase * 2 * PI),
     night = s.space ? 1 : smooth(0.45 - day * 1.46),
     warm = s.space ? 0 : 1 - smooth(Math.abs(day) * 2.6);
@@ -2147,7 +2146,9 @@ export function draw(s, dt) {
     angle = PI * smooth(f / 0.54),
     run = clamp((f - 0.54) / 0.46),
     gone = 20 * run ** 1.32;
-  cars.forEach(({ root, driver, body, buggy }, i) => {
+  let leader;
+  cars.forEach(({ root, driver, body, buggy }, carIndex) => {
+    const i = s.order ? s.order.indexOf(carIndex) : carIndex;
     root.visible = i < s.count && !(s.blast >= 1.12 && s.blast < 5.76);
     body.visible = !s.space;
     buggy.visible = s.space;
@@ -2161,6 +2162,13 @@ export function draw(s, dt) {
         z += 2.38 * sin(angle) - gone;
         turn = -angle;
       }
+    }
+    if (s.pass) {
+      const pose = passPose(i, s.pass);
+      x += pose.x;
+      z = -3.32 * pose.slot;
+      turn = pose.yaw;
+      if (i === s.pass.to) leader = { x, z };
     }
     root.position.set(x, 0.015 + sin(t * 3 + i) * 0.012, z);
     root.rotation.y = turn;
@@ -2187,6 +2195,15 @@ export function draw(s, dt) {
     station.visible =
     pole.visible =
       !(s.blast >= 1.12 && s.blast < 5.76);
-  effects.draw(s, t);
+  if (leader) {
+    const p = s.pass.progress;
+    const cut = smooth(p / 0.17) * smooth((1 - p) / 0.17);
+    const focus = (-3.32 * (s.pass.from + s.pass.to)) / 2;
+    const z = focus * 0.64 + leader.z * 0.36;
+    const height = 10 + Math.max(0, s.pass.from - s.pass.to - 1) * 1.56;
+    cam.position.lerp(v(-3.87, height, z + 5.83), cut);
+    cam.lookAt(-0.04 - 2.21 * cut, 1.59 - 0.64 * cut, -0.29 + (z + 0.29) * cut);
+  }
+  effects.draw(s, t, leader);
   render.render(scene, cam);
 }

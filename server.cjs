@@ -3,7 +3,7 @@ const http = require("node:http"),
   path = require("node:path"),
   { spawn } = require("node:child_process"),
   rl = require("node:readline");
-const port = Number(process.env.GATEHOUSE_PORT) || 48932;
+const port = Number(process.env.BUCKTOWN_PORT) || 48932;
 const host = "127.0.0.1:" + port,
   url = "http://" + host;
 let reader,
@@ -154,7 +154,7 @@ const server = http.createServer(async (req, res) => {
     );
     return fs.createReadStream(path.join(__dirname, key)).pipe(res);
   }
-  if (req.method !== "POST" || req.headers["x-gatehouse"] !== "1") {
+  if (req.method !== "POST" || req.headers["x-bucktown"] !== "1") {
     res.writeHead(404);
     return res.end();
   }
@@ -224,7 +224,7 @@ const ready = new Promise((resolve, reject) => {
 module.exports = { ready, stop };
 if (require.main === module)
   ready
-    .then(() => console.log("Gatehouse Director at " + url))
+    .then(() => console.log("Bucktown Director at " + url))
     .catch((e) => {
       console.error(e.message);
       process.exit(1);

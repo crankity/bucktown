@@ -1,6 +1,6 @@
-GATEHOUSE  /  Windows x64
+BUCKTOWN  /  Windows x64
 
-Open Gatehouse.exe. You can move the Director and game separately.
+Open Bucktown.exe. You can move the Director and game separately.
 Capture the game window only. Show game restores it after you hide it.
 Close the Director to exit both. The first launch unpacks the game locally.
 For the editable source build, follow README.md and use Start Source.cmd.
@@ -61,6 +61,8 @@ Bellwick, Coral Quay and Frostpine rotate in order every 120 seconds.
 The two counters reset. Waiting entries and active gift timers carry over.
 Up to 40 waiting applicants, 7 rendered cars including the current one.
 Rose moves a queued sender up one spot per rose, or saves credit if absent.
+Heart Me sends up hearts, Money Gun showers the street with bills and
+Fireworks brings out the night sky for a fireworks show.
 Galaxy launches a rocket and fades through white to Luna Base. The default 300 seconds begin on landing. Donut lasts 35 seconds.
 TikTok Universe resets population and plays a six-second destruction scene. The launch and explosion include bright flashes.
 Rain becomes snow in Frostpine. Save mappings to change names and effects.

@@ -44,5 +44,35 @@ export function timeline(t, now) {
     donutAge: age("Donuts"),
     partyAge: age("Party"),
     rainAge: age("Rain"),
+    heartsAge: age("Hearts"),
+    cashAge: age("Cash"),
+    finaleAge: age("Finale"),
+  };
+}
+// Slot zero is the driver at the gate. Keep identity and voice together when
+// the seven visible cars move, even when the rest of the queue is virtual.
+export function moveCar(order, from, to) {
+  if (from <= to || to < 1 || to >= order.length) return;
+  order.splice(to, 0, ...order.splice(Math.min(from, order.length - 1), 1));
+}
+function ease(value) {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
+export function passPose(slot, { from, to, progress }) {
+  const split = ease((progress - 0.12) / 0.24),
+    merge = ease((progress - 0.65) / 0.23);
+  const forward = ease((progress - 0.35) / 0.32);
+  const lane = split - merge;
+  if (slot === to)
+    return {
+      slot: from + (to - from) * forward,
+      x: -3.08 * lane,
+      yaw: 0.38 * (Math.sin(Math.PI * merge) - Math.sin(Math.PI * split)),
+    };
+  return {
+    slot: slot > to && slot <= from ? slot - 1 + forward : slot,
+    x: 0,
+    yaw: 0,
   };
 }

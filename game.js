@@ -1,4 +1,4 @@
-import { trigger, timeline } from "./events.js";
+import { trigger, timeline, moveCar } from "./events.js";
 import catalog from "./gifts.json" with { type: "json" };
 import { driverVoice, windowsVoice, drivers } from "./applicants.js";
 import {
@@ -14,16 +14,16 @@ import {
 import { check, readable } from "./automod.js";
 const $ = (id) => document.getElementById(id),
   feed = location.search === "?feed",
-  bus = new BroadcastChannel("gatehouse-v1");
+  bus = new BroadcastChannel("bucktown-v1");
 if (feed) {
   document.body.className = "clean";
-  document.title = "Gatehouse • Clean Feed";
+  document.title = "Bucktown • Clean Feed";
 } else {
-  document.title = "Gatehouse • Director";
+  document.title = "Bucktown • Director";
   document.body.className = "director";
 }
-if (!feed && window.gatehouseUpdates) {
-  const updates = window.gatehouseUpdates,
+if (!feed && window.bucktownUpdates) {
+  const updates = window.bucktownUpdates,
     button = $("updateAction");
   function renderUpdate({ version, action, message, target }) {
     $("updates").hidden = false;
@@ -52,24 +52,31 @@ if (!feed && window.gatehouseUpdates) {
     });
 }
 await document.fonts.load("900 20px Nunito");
-const { draw, towns, rotateCar } = feed
+const { draw, towns } = feed
   ? await import("./world.js")
-  : { towns: ["Bellwick", "Coral Quay", "Frostpine"], rotateCar: () => {} };
+  : { towns: ["Bellwick", "Coral Quay", "Frostpine"] };
 const api = async (k, d = {}) => {
   try {
     return await (
       await fetch("/" + k, {
         method: "POST",
-        headers: { "X-Gatehouse": "1" },
+        headers: { "X-Bucktown": "1" },
         body: JSON.stringify(d),
       })
     ).json();
   } catch {
-    return { error: "Check the Gatehouse server" };
+    return { error: "Check the Bucktown server" };
   }
 };
 let maps = JSON.parse(localStorage.maps || "null") || structuredClone(defaults),
   blocked = localStorage.blocked || "";
+if (!feed && !localStorage.bucktownGifts) {
+  for (const m of defaults.slice(6))
+    if (!maps.some((saved) => giftKey(saved[0]) === giftKey(m[0])))
+      maps.push([...m]);
+  localStorage.maps = JSON.stringify(maps);
+  localStorage.bucktownGifts = "1";
+}
 let crop = JSON.parse(localStorage.crop || "[80.5,19,18.5,78]"),
   demo = localStorage.demo !== "off",
   live = false,
@@ -78,6 +85,8 @@ let crop = JSON.parse(localStorage.crop || "[80.5,19,18.5,78]"),
 let loadingOfficer = !feed && localStorage.officerAI !== "off";
 let evacuated = false,
   generation = 0;
+const order = drivers.map((_, i) => i);
+let passing = null;
 let q = [],
   credits = new Map(),
   cur = null,
@@ -86,7 +95,6 @@ let q = [],
   population = 0,
   no = 0,
   id = 100,
-  serial = 0,
   step = 0,
   now = 0,
   until = {},
@@ -194,6 +202,9 @@ function giftAudio(effect) {
   const pattern = {
     Space: [262, 392, 523, 784],
     Boost: [659, 988, 1318],
+    Cash: [880, 1320, 1175, 1760],
+    Hearts: [523, 659, 784, 659, 1047],
+    Finale: [330, 494, 659, 784, 988, 1319],
     Nuke: [132, 98, 52],
     Donuts: [440, 554, 659, 880],
     Party: [523, 659, 784, 1047],
@@ -381,7 +392,7 @@ function prepare(line, cop = false, clip = false, speaker) {
       speechCache.delete(speechCache.keys().next().value);
     let job = fetch("/voice", {
       method: "POST",
-      headers: { "X-Gatehouse": "1" },
+      headers: { "X-Bucktown": "1" },
       body: k,
       signal: AbortSignal.timeout(25000),
     })
@@ -396,7 +407,7 @@ function prepare(line, cop = false, clip = false, speaker) {
   return speechCache.get(k);
 }
 async function say(line, cop = false, preview = false, speaker) {
-  if (!cop) speaker ??= voiceAt(serial);
+  if (!cop) speaker ??= voiceAt(order[0]);
   if (!sound && !preview) return;
   stopVoice();
   let id = voiceID;
@@ -606,10 +617,40 @@ function gift(user, map, qty = 1, test = false) {
       Donuts: "Donuts for everyone!",
       Rain: "Storm incoming!",
       Party: "Party time!",
+      Cash: "Make it rain!",
+      Hearts: "Love is in the air!",
+      Finale: "Light up the sky!",
     }[effect];
     trigger(until, effect, now, duration);
-    if (effect === "Boost") msg = boost(q, credits, user, qty);
-    else if (effect === "Nuke") {
+    if (effect === "Boost") {
+      const before = q.findIndex(
+        (e) => e.user.toLowerCase() === user.toLowerCase(),
+      );
+      msg = boost(q, credits, user, qty);
+      if (before > 0) {
+        const from = before + 1,
+          to = Math.max(1, from - qty);
+        moveCar(order, from, to);
+        // A pass outside the draw distance gets a close-up of the back of the line.
+        const startSlot = Math.min(6, from),
+          endSlot = Math.min(5, to);
+        if (
+          !passing &&
+          cur &&
+          step !== 4 &&
+          now >= transition &&
+          !(until.Nuke > now || until.land > now)
+        ) {
+          passing = {
+            from: startSlot,
+            to: endSlot,
+            start: now,
+            length: 3.25 + 0.21 * (startSlot - endSlot - 1),
+          };
+          until.Boost = now + passing.length;
+        }
+      }
+    } else if (effect === "Nuke") {
       population = 0;
       evacuated = true;
     }
@@ -623,7 +664,7 @@ function gift(user, map, qty = 1, test = false) {
     giftAudio(effect);
     log(shownName + " · " + gift + " · " + msg);
   };
-  if (test || !armed || requests.length >= 6) action();
+  if (test || effect === "Boost" || !armed || requests.length >= 6) action();
   else {
     let done = false,
       token = generation;
@@ -648,6 +689,7 @@ function change() {
 }
 function clearQueue() {
   generation++;
+  passing = null;
   q = [];
   cur = null;
   step = 0;
@@ -682,7 +724,14 @@ const stampHold = 0.88,
   driveTime = (ok) => (ok ? 1.54 : 3.25);
 let pausedDialogue = false;
 function tick() {
-  const cinematic = until.Nuke > now || until.land > now;
+  if (
+    passing &&
+    (now >= passing.start + passing.length ||
+      until.Nuke > now ||
+      until.land > now)
+  )
+    passing = null;
+  const cinematic = until.Nuke > now || until.land > now || !!passing;
   if (cinematic !== pausedDialogue) {
     pausedDialogue = cinematic;
     if (currentSource)
@@ -720,7 +769,7 @@ function tick() {
   }
   if (sound && step === 2 && q[0] && !q[0].warmed) {
     q[0].warmed = true;
-    prepare(q[0].law, false, false, voiceAt(serial + 1));
+    prepare(q[0].law, false, false, voiceAt(order[1]));
   }
   if (
     step === 1 &&
@@ -744,8 +793,7 @@ function tick() {
     }
   } else if (step === 3 && a > cur.end + stampHold) step = 4;
   else if (step === 4 && a > cur.end + stampHold + driveTime(cur.ok)) {
-    serial++;
-    rotateCar();
+    order.push(order.shift());
     cur = null;
     step = 0;
     fill();
@@ -764,7 +812,13 @@ function state() {
     town,
     population,
     no,
-    serial,
+    order,
+    pass: passing
+      ? {
+          ...passing,
+          progress: Math.min(1, (now - passing.start) / passing.length),
+        }
+      : null,
     cur,
     step,
     leave,
@@ -782,19 +836,8 @@ function state() {
     wipe: transition - now,
   };
 }
-let shown = 0,
-  lastParty = false;
+let lastParty = false;
 function paint(s) {
-  if (feed && shown !== s.serial) {
-    for (
-      let i = 0;
-      i <
-      (((s.serial - shown) % drivers.length) + drivers.length) % drivers.length;
-      i++
-    )
-      rotateCar();
-    shown = s.serial;
-  }
   let c = s.cur,
     stamp = s.step === 3;
   $("speech").style.fontSize =
@@ -851,7 +894,7 @@ function paint(s) {
   );
   put("wipe", "");
   $("wipe").style.opacity = Math.min(1, Math.max(0, s.wipe));
-  const cinema = !!(s.launch || s.blast || s.wash);
+  const cinema = !!(s.launch || s.blast || s.wash || s.pass);
   document
     .querySelector("main")
     .classList.toggle("cinema", cinema || s.wipe > 0);
@@ -1014,7 +1057,8 @@ function mapping(a) {
   $("maps").append(row);
 }
 
-window.testGift = (m) => gift(q[2]?.user || "River", m, 1, true);
+window.testGift = (m) =>
+  gift(q[2]?.user || q.at(-1)?.user || "River", m, 1, true);
 maps.forEach(mapping);
 $("add").onclick = () =>
   mapping([
@@ -1039,6 +1083,7 @@ $("rain").onclick = () => (until.Rain = now + 25);
 $("reset").onclick = () => {
   for (const src of activeEffects) src.stop();
   until = {};
+  passing = null;
   resetClimate();
 };
 for (let el of document.querySelectorAll("[data-sky]"))
@@ -1054,7 +1099,7 @@ $("entry").onsubmit = (e) => {
   } else log("Entry blocked, duplicate, or queue full");
 };
 $("out").onclick = () =>
-  window.open("/?feed", "GatehouseFeed", "width=504,height=896");
+  window.open("/?feed", "BucktownFeed", "width=504,height=896");
 $("audio").onclick = () => {
   getAudio();
   sound = !sound;

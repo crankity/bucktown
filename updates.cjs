@@ -6,7 +6,7 @@ async function latestRelease() {
     "https://api.github.com/repos/" + repo + "/releases/latest",
     {
       headers: {
-        "User-Agent": "Gatehouse-Director",
+        "User-Agent": "Bucktown-Director",
         Accept: "application/vnd.github+json",
       },
       signal: AbortSignal.timeout(12000),
@@ -18,7 +18,7 @@ async function latestRelease() {
   if (data.draft || data.prerelease || !/^v\d+\.\d+\.\d+$/.test(data.tag_name))
     throw Error("Unexpected release");
   const v = data.tag_name.slice(1);
-  for (const name of ["latest.yml", "Gatehouse-Setup-" + v + ".exe"]) {
+  for (const name of ["latest.yml", "Bucktown-Setup-" + v + ".exe"]) {
     if (!data.assets.some((a) => a.name === name && a.state === "uploaded"))
       throw Error("Incomplete release");
   }

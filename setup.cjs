@@ -73,7 +73,7 @@ async function setup() {
       );
     fs.writeFileSync(destination, bytes);
   }
-  console.log("Gatehouse is ready. Run npm start.");
+  console.log("Bucktown is ready. Run npm start.");
 }
 setup().catch((err) => {
   console.error(err);
