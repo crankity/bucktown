@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && github.repository == 'crankity/inthistown' && github.actor == 'crankity' && github.run_attempt == 1
+    if: github.ref == 'refs/heads/main' && github.repository == 'crankity/bucktown' && github.actor == 'crankity' && github.run_attempt == 1
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:

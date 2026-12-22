@@ -122,7 +122,7 @@ build({
       {
         provider: "github",
         owner: "crankity",
-        repo: "inthistown",
+        repo: "bucktown",
         releaseType: "release",
       },
     ],

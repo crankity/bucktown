@@ -22,7 +22,7 @@ const config = yaml.load(
   fs.readFileSync(dir + "win-unpacked/resources/app-update.yml", "utf8"),
 );
 assert.equal(config.provider, "github");
-assert.equal(config.owner + "/" + config.repo, "crankity/inthistown");
+assert.equal(config.owner + "/" + config.repo, "crankity/bucktown");
 console.log(
   "Verified installer SHA-512, update feed and Windows files for " + version,
 );

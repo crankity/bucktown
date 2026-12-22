@@ -4,7 +4,7 @@ An editable Windows x64 livestream game. The Game window is the vertical broadca
 
 ## Game updates and voices
 
-In the desktop Director, open **Game updates** and choose **Check for updates**. Download a newer stable version when available. **Install & restart** closes the game and Director, so finish streaming first. Updates come from [GitHub Releases](https://github.com/crankity/inthistown/releases). The portable copy switches to the installed Windows edition on its first update. Use the installed shortcut from then on. Both desktop editions share settings. The source editor links to releases and keeps local edits in place.
+In the desktop Director, open **Game updates** and choose **Check for updates**. Download a newer stable version when available. **Install & restart** closes the game and Director, so finish streaming first. Updates come from [GitHub Releases](https://github.com/crankity/bucktown/releases). The portable copy switches to the installed Windows edition on its first update. Use the installed shortcut from then on. Both desktop editions share settings. The source editor links to releases and keeps local edits in place.
 
 **Officer & applicant voices** keeps Adam at 1.35× for new profiles. Each car has a character voice. The female drivers use Heart and Bella. The male drivers use Michael and Puck. Change the two lists independently or leave them on **By character**. Voice selection follows the actual car even when the queue changes.
 

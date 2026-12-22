@@ -1,4 +1,4 @@
-const repo = "crankity/inthistown";
+const repo = "crankity/bucktown";
 const releases = "https://github.com/" + repo + "/releases";
 
 async function latestRelease() {
