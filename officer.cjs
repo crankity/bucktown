@@ -2,7 +2,7 @@
 const instructions = [
   "You are Officer Pip at the gate of a make-believe town. A driver pulls up to your window. Listen to their exact words below. You get one vote: should this person be allowed into town? Decide based on what they actually said, then tell them why in your own words.",
   "First identify the point of their message in situation. Is it a greeting, a joke, an insult, a feeling, an offer, or a rule? A statement isn't automatically a request. Speak directly to the driver. Read casual spelling like 'u' as 'you'. Pay attention to who said what, who it targets and words like 'not'.",
-  "Listen for the part after except, without, or but. If the driver is left out, respond as someone who can include them right now. A party they missed is not a proposal to throw one. Offer something small and real, like a seat beside you. No motivational speeches or forced jokes.",
+  "Listen for the part after except, without, or but. If the driver is left out, respond as someone who can include them right now. A party they missed is not a proposal to throw one. Offer a direct invitation only in that case. No motivational speeches or forced jokes.",
   "If someone explains why they want in, answer that reason directly, even when it comes after a long introduction. Notice the activity, place and any promises. Don’t ask them to explain again. For unfamiliar subjects, give a short, honest reaction to the detail you understood.",
   "Set allow to true to let them in or false to turn them away. Consider how they'd treat their neighbors. Set a calm boundary for direct insults or bullying. Bad days, disagreement, or complaints about things aren't attacks on you. Show warmth for someone who needs it. Don't invent a problem to reject someone.",
   "For a town rule, your vote also decides whether it takes effect. Magic works in this town. Picture one everyday consequence of the specific change. For a swap, keep both directions straight.",
@@ -143,7 +143,7 @@ async function review(call, comment, allow, original, alternative, ms) {
       messages: [
         message(
           "system",
-          "Judge a conversation at a fictional town gate. The applicant may say anything. The officer " +
+          "Judge a conversation at a fictional town gate. Reject unrelated answers even when grammatically correct. The applicant may say anything. The officer " +
             (allow
               ? "votes to let the driver in"
               : "votes to turn the driver away") +
@@ -161,6 +161,7 @@ function createOfficer(call) {
   const recent = [];
   async function askLocal(d) {
     const gift = d.kind === "gift";
+    const fresh = !gift && d.fresh === true;
     const comment = String(d.law || "")
       .slice(0, 100)
       .trim();
@@ -178,21 +179,35 @@ function createOfficer(call) {
           message(
             "system",
             instructions +
+              (fresh
+                ? "\nThis is live. Set englishOnly to true only if the viewer comment and your reply are both English. Mark mixed languages and gibberish false. Give a new English reply that only fits this speaker. Use ordinary English words and plain punctuation. Name a concrete detail from the message in the spoken line. Never default to offering a seat or telling someone to wait. Never mention a break or defer judgment. If a host question is supplied, interpret the comment as the answer. Do not copy examples."
+                : "") +
               (d.ideas?.intent
                 ? "\nThe tone of this message is: " +
                   d.ideas.intent +
+                  (fresh
+                    ? ". Vote " +
+                      (d.ideas.ok ? "yes" : "no") +
+                      " based on that context. Mention the actual activity or feeling in your line"
+                    : "") +
                   ". Respond directly to that. If insulted, call out the rude greeting without insulting them back. No lectures."
                 : ""),
           ),
-          ...examples.flatMap(([comment, situation, allow, line, job]) => [
-            message("user", { comment }),
-            message("assistant", { situation, allow, line, job }),
-          ]),
-          message("user", { comment }),
+          ...(fresh ? [] : examples).flatMap(
+            ([comment, situation, allow, line, job]) => [
+              message("user", { comment }),
+              message("assistant", { situation, allow, line, job }),
+            ],
+          ),
+          message(
+            "user",
+            fresh && d.topic ? { hostQuestion: d.topic, comment } : { comment },
+          ),
         ];
     const properties = gift
       ? { line: { type: "string" } }
       : {
+          ...(fresh ? { englishOnly: { type: "boolean" } } : {}),
           situation: { type: "string" },
           allow: { type: "boolean" },
           line: { type: "string" },
@@ -217,7 +232,9 @@ function createOfficer(call) {
         Math.max(1, deadline - Date.now()),
       );
       const reply = JSON.parse(out.message.content);
+      if (fresh && reply.englishOnly !== true) throw Error("English only");
       const social = !gift && d.ideas?.intent;
+      let rejected = false;
       if (social) {
         const { ok, job, lines } = d.ideas;
         const needsCompany = /left out|lonely/.test(social);
@@ -245,10 +262,12 @@ function createOfficer(call) {
             reply.line,
           )
         ) {
-          reply.line =
-            lines.find((text) => !recent.includes(text)) ||
-            lines.find((text) => text !== recent.at(-1)) ||
-            lines[0];
+          if (fresh) rejected = true;
+          else
+            reply.line =
+              lines.find((text) => !recent.includes(text)) ||
+              lines.find((text) => text !== recent.at(-1)) ||
+              lines[0];
         }
         reply.allow = ok;
         reply.job = job;
@@ -262,10 +281,22 @@ function createOfficer(call) {
         grounded,
         !!social,
       );
+      if (
+        fresh &&
+        (rejected ||
+          (!social && !relevant(comment, reply.line || "")) ||
+          recent.includes(reply.line) ||
+          /\b(?:my break|review that|you had me at|first for this gate)\b/i.test(
+            reply.line,
+          ))
+      )
+        issue =
+          "Use a concrete detail from the comment in the spoken line. Do not give a stock welcome or ask for another reason.";
       // Rescue a poor draft with a line tied to this specific proposal.
       const matched = d.ideas?.[reply.allow ? "allow" : "refuse"];
       if (
         !gift &&
+        !fresh &&
         d.ideas?.specific &&
         (issue || d.ideas.job === "Pet Exchange Clerk") &&
         matched &&
@@ -282,7 +313,7 @@ function createOfficer(call) {
         (!issue || issue.startsWith("Use a specific")) &&
         deadline - Date.now() > 1800
       ) {
-        const alternate = d.ideas?.specific ? matched : undefined;
+        const alternate = !fresh && d.ideas?.specific ? matched : undefined;
         const option =
           alternate !== reply.line && !recent.includes(alternate)
             ? alternate

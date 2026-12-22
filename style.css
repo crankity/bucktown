@@ -221,7 +221,13 @@ footer {
   color: #fff;
   text-shadow: 0 0.43cqw 0.55cqw #13203c;
 }
+#prompt {
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+  margin-right: 2cqw;
+}
 #waiting {
+  white-space: nowrap;
   background: #13203ccd;
   padding: 0.75cqw 2cqw;
   border-radius: 2cqw;

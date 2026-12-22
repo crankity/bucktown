@@ -172,6 +172,8 @@ const files = [
   "three.core.min.js",
   "rules.js",
   "automod.js",
+  "chat-filter.js",
+  "node_modules/an-array-of-english-words/index.json",
 ];
 const server = http.createServer(async (req, res) => {
   if (

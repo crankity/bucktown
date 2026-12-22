@@ -46,16 +46,16 @@ STUDIO READER   /   experimental
 4. Stop live reader to clear the queue. Local AI has its own on/off button. The built-in word filter
    is limited. Configure your own blocks and moderate the LIVE.
 
-LOCAL AI   /   optional, runs on this PC with Ollama
+LOCAL AI   /   required for viewer entries
 1. Install Ollama from https://ollama.com/download (button in Director).
 2. In a terminal run: ollama pull qwen3.5:4b
 3. Director starts your saved model or the installed qwen3.5:4b by default.
    Disable local AI to stay in scripted mode. To change models, click Find
    models, choose one, then enable local AI if needed.
-No account is needed and viewer text stays on this PC. Viewer, test and demo
-entries plus live gifts get AI replies. A slow or filtered reply uses the script
-for that entry only. Stopping the reader
-turns AI off. Disable local AI to free the graphics memory.
+Viewer comments need a new, checked reply before they appear in the game.
+If the local model is unavailable or can't provide one, the entry is skipped.
+Demo and offline tests still have scripts. Use Host a round to set your own
+on-screen question. The question applies to new entries until cleared.
 
 AUTOMOD   /   always on
 Names, comments and AI replies are checked before they are shown or spoken.
@@ -63,7 +63,9 @@ It blocks hate, sexual content, minors, self-harm, violence, weapons, drugs,
 alcohol, gambling, profanity, links and contact details, including spaced,
 masked, look-alike and number spellings. Open Moderation in Director for the
 count and to add your own words. Gifts from a blocked name show "A viewer".
-Non-Latin comments are refused because they cannot be checked. No filter
+Plain English comments only. The strict dictionary can reject names, slang,
+misspellings and accented words. Repeated comments are limited for 45 seconds.
+Text filtering cannot check images or recover text lost by OCR. No filter
 catches everything, so keep watching the LIVE.
 
 ROUNDS AND GIFTS

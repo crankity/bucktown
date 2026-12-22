@@ -53,6 +53,23 @@
       <button id="demo">Demo on</button><button id="audio">Enable sound</button
       ><button id="out">Show game ↗</button>
     </div>
+    <details id="hostDesk">
+      <summary>Host a round</summary>
+      <p>
+        Ask your own question on air. Pip will judge answers in context. Clear
+        it to return to open applications.
+      </p>
+      <form id="topicForm" class="row">
+        <input
+          id="topicText"
+          aria-label="Live question"
+          maxlength="64"
+          placeholder="What would you build here?"
+        />
+        <button>Set</button><button type="button" id="clearTopic">Clear</button>
+      </form>
+      <p id="topicNote" role="status">Open applications</p>
+    </details>
     <p id="soundStatus">Enable sound to hear both voices.</p>
     <details id="voices">
       <summary>Officer &amp; applicant voices</summary>
@@ -127,6 +144,10 @@
       />
       <button id="connectLive">Connect LIVE</button>
     </form>
+    <p id="livePolicy">
+      English only · Plain text · Live entries require local AI. Unanswered
+      entries are skipped.
+    </p>
     <p id="directStatus" role="status">
       Requires a public LIVE. Uses TikTok-Live-Connector and Euler Stream
       signing. No sign-in. Connecting stops demo entries.

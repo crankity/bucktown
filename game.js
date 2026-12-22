@@ -11,7 +11,14 @@ import {
   local,
   climate,
 } from "./rules.js";
-import { check, readable } from "./automod.js";
+import { check } from "./automod.js";
+import {
+  englishText,
+  validHandle,
+  rejection,
+  freshReply,
+  replyKey,
+} from "./chat-filter.js";
 const $ = (id) => document.getElementById(id),
   feed = location.search === "?feed",
   bus = new BroadcastChannel("bucktown-v1");
@@ -499,11 +506,10 @@ function log(s) {
   $("log").textContent = s;
 }
 let blockedCount = 0;
-function moderate(user, law) {
-  const reason =
-    check(user + " " + law, blocked) ||
-    check(law, blocked) ||
-    (readable(law) ? "" : "unreadable");
+const usedReplies = new Set(),
+  submitted = new Map();
+let hostTopic = "";
+function blockReason(reason) {
   if (reason) {
     blockedCount++;
     $("modInfo").textContent =
@@ -524,7 +530,17 @@ function setPhoto(img, entry) {
   };
   img.src = first;
 }
-function enqueue(user, law, fake = false, icon = "", label = "", photos) {
+function enqueue(
+  user,
+  law,
+  fake = false,
+  icon = "",
+  label = "",
+  photos,
+  viewer = false,
+) {
+  if (!fake && !blockReason(rejection(user, law, blocked))) return false;
+  if (viewer && label) return false;
   user = clean(user).slice(0, 24);
   law = clean(law)
     .replace(/^in this town[ ,.…-]*/i, "")
@@ -534,9 +550,20 @@ function enqueue(user, law, fake = false, icon = "", label = "", photos) {
     !law ||
     q.length >= 40 ||
     [cur, ...q].some((e) => e?.user.toLowerCase() === user.toLowerCase()) ||
-    !moderate(user, law)
+    (fake && !!check(user + " " + law, blocked))
   )
     return false;
+  if (viewer) {
+    if (!armed && !loadingOfficer) {
+      $("localInfo").textContent =
+        "Live chat paused. Enable local AI for fresh replies.";
+      return false;
+    }
+    const phrase = replyKey(law);
+    if (now - (submitted.get(phrase) ?? -Infinity) < 45) return false;
+    submitted.set(phrase, now);
+    if (submitted.size > 512) submitted.delete(submitted.keys().next().value);
+  }
   let n = ++id,
     key = user.toLowerCase(),
     e = {
@@ -547,7 +574,9 @@ function enqueue(user, law, fake = false, icon = "", label = "", photos) {
       label,
       id: n,
       fake,
-      ...local(law, n),
+      fresh: viewer || (!fake && armed),
+      topic: hostTopic,
+      ...(viewer ? {} : local(law, n)),
     };
   q.splice(Math.max(0, q.length - (credits.get(key) || 0)), 0, e);
   credits.delete(key);
@@ -579,7 +608,12 @@ function setAI(on) {
     }
   $("localArm").textContent = on ? "Disable local AI" : "Enable local AI";
 }
-const usesAI = (e) => armed && !e.asked;
+const usesAI = (e) => armed && !e.asked && !e.ready;
+function skip(e, why) {
+  const i = q.indexOf(e);
+  if (i >= 0) q.splice(i, 1);
+  $("localInfo").textContent = "Entry skipped · " + why;
+}
 async function pump() {
   if (busy || !armed) return;
   busy = true;
@@ -597,9 +631,9 @@ async function pump() {
       continue;
     }
     if (reply.error) {
-      // One slow or bad reply uses the script. The next entry tries again.
-      $("localInfo").textContent = "Scripted reply used · " + reply.error;
-      r.fail?.();
+      r.fail?.(undefined, reply.error);
+      if (!r.payload.fresh)
+        $("localInfo").textContent = "Scripted reply used · " + reply.error;
       continue;
     }
 
@@ -611,13 +645,14 @@ async function pump() {
       !(/approved|access granted/i.test(reply.line) && !reply.ok)
     ) {
       const usedReply = r.accept(reply);
-      if (r.payload.kind === "law")
+      if (r.payload.kind === "law" && !(r.payload.fresh && usedReply === false))
         $("localInfo").textContent =
           usedReply === false
             ? "Contextual fallback · AI arrived after the verdict"
             : "Local AI · last reply accepted";
     } else {
-      $("localInfo").textContent = "Scripted reply used · filtered or late";
+      if (!r.payload.fresh)
+        $("localInfo").textContent = "Scripted reply used · filtered or late";
       r.fail?.();
     }
   }
@@ -626,7 +661,8 @@ async function pump() {
 function gift(user, map, qty = 1, test = false) {
   if (!map) return;
   // The gift still counts, but a blocked name never reaches the screen.
-  const shownName = safe(user, blocked) ? user : "A viewer";
+  const shownName =
+    validHandle(user) && safe(user, blocked) ? user : "A viewer";
   let [gift, effect, duration] = map;
   const action = (reply) => {
     let msg = {
@@ -679,7 +715,11 @@ function gift(user, map, qty = 1, test = false) {
     banner =
       shownName +
       " • " +
-      (["Boost", "Space", "Nuke"].includes(effect) ? msg : reply?.line || msg);
+      (["Boost", "Space", "Nuke"].includes(effect)
+        ? msg
+        : reply?.line && englishText(reply.line)
+          ? reply.line
+          : msg);
     until.banner =
       now + (effect === "Space" ? 4.6 : effect === "Nuke" ? duration : 4);
     giftAudio(effect);
@@ -720,6 +760,13 @@ function clearQueue() {
 }
 function start() {
   fill();
+  const next = q[0];
+  if (next?.fresh && !next.ready) {
+    if (!armed && !loadingOfficer)
+      skip(next, "Enable local AI for live replies.");
+    else if (usesAI(next) && !busy) query(next);
+    return;
+  }
   cur = q.shift();
   if (!cur) return;
   cur.start = now;
@@ -732,14 +779,33 @@ function query(e) {
   e.asked = true;
   e.pending = true;
   request(
-    { kind: "law", law: e.law },
+    { kind: "law", law: e.law, fresh: e.fresh, topic: e.topic },
     (r) => {
       e.pending = false;
+      if (e.fresh) {
+        if (!q.includes(e)) return false;
+        const answer = freshReply(r, usedReplies, blocked);
+        if (!answer) {
+          if (!e.retried) {
+            e.retried = true;
+            e.asked = false;
+            return false;
+          }
+          skip(e, "No new English reply.");
+          return false;
+        }
+        usedReplies.add(replyKey(answer.line));
+        Object.assign(e, answer, { ready: true });
+        return true;
+      }
       if (cur === e && step !== 1) return false;
       Object.assign(e, r);
     },
     now + 16,
-    () => (e.pending = false),
+    (_, why) => {
+      e.pending = false;
+      if (e.fresh) skip(e, why || "No usable reply in time.");
+    },
   );
 }
 const stampHold = 0.88,
@@ -856,6 +922,7 @@ function state() {
     party: until.Party > now,
     giftIcon,
     gift: until.banner > now ? banner : "",
+    prompt: cur?.topic ?? hostTopic,
     remaining: Math.ceil(120 - now + round),
     wipe: transition - now,
   };
@@ -883,6 +950,7 @@ function paint(s) {
   function put(id, msg) {
     if ($(id).textContent !== String(msg)) $(id).textContent = msg;
   }
+  put("prompt", s.prompt || "Tell Pip why you should get in");
   put("pop", s.population);
   put("no", s.no);
   put("town", s.space ? "Luna Base" : towns[s.town]);
@@ -1108,6 +1176,22 @@ $("save").onclick = () => {
   maps = [...$("maps").children].map((o) => o.read()).filter((m) => m[0]);
   localStorage.maps = JSON.stringify(maps);
   log("Mappings saved");
+};
+$("topicForm").onsubmit = (event) => {
+  event.preventDefault();
+  const text = $("topicText").value;
+  if (text && (!englishText(text) || check(text, blocked))) {
+    $("topicNote").textContent = "Use plain English without blocked words.";
+    return;
+  }
+  hostTopic = text.trim();
+  $("topicNote").textContent = hostTopic
+    ? "On air for new entries: " + hostTopic
+    : "Open applications";
+};
+$("clearTopic").onclick = () => {
+  $("topicText").value = "";
+  $("topicForm").requestSubmit();
 };
 $("block").value = blocked;
 $("store").onclick = () => {
@@ -1411,10 +1495,10 @@ if (!feed)
         const name = giftList.find(([, id]) => id === e.giftId)?.[0] || e.gift;
         const map = maps.find((m) => giftKey(m[0]) === giftKey(name));
         if (map) gift(e.user, map, e.qty);
+        if (!validHandle(e.user) || !safe(e.user, blocked) || !map) continue;
         message = (name || "Gift") + " ×" + e.qty;
       } else {
-        const added = enqueue(e.user, e.law, false, "", "", e.photos);
-        if (!added) message += " · skipped";
+        if (!enqueue(e.user, e.law, false, "", "", e.photos, true)) continue;
         if (e.photos?.length) {
           setPhoto(photo, { photos: e.photos, photo: profile(e.user) });
           row.append(photo);
@@ -1467,7 +1551,16 @@ if (!feed)
     let token = generation,
       r = await api("poll");
     if (!reading || generation !== token) return;
-    const events = studioEvents(r.cards || [], maps);
+    const events = studioEvents(
+      (r.cards || []).filter(
+        (c) =>
+          !c.label &&
+          validHandle(c.user) &&
+          safe(c.user, blocked) &&
+          (!c.body || !rejection(c.user, c.body, blocked)),
+      ),
+      maps,
+    );
     $("status").textContent =
       r.error ||
       (live ? "Reader on" : "Preview") +
@@ -1519,7 +1612,7 @@ if (!feed)
             n - old,
           );
       } else if (latest.get(e.user.toLowerCase()) === e)
-        enqueue(e.user, e.law, false, e.icon, e.label);
+        enqueue(e.user, e.law, false, e.icon, e.label, undefined, true);
     }
     history = seen;
     baseline = false;

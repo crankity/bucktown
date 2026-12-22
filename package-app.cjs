@@ -28,6 +28,7 @@ for (const f of [
   "world.js",
   "rules.js",
   "automod.js",
+  "chat-filter.js",
   "reader.ps1",
   "capture.ps1",
   "server.cjs",
@@ -87,6 +88,7 @@ function includeModule(dir) {
     includeModule(p.join(parent, "node_modules", dep));
   }
 }
+includeModule("node_modules/an-array-of-english-words");
 includeModule("node_modules/electron-updater");
 includeModule("node_modules/tiktok-live-connector");
 const manifest = {

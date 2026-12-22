@@ -449,7 +449,7 @@ function conversation(law) {
       "feeling left out",
       true,
       "Hey, there's room for you here. Come sit with us.",
-      "You can hang out with me. My break starts in a minute.",
+      "Pull up a chair. I could use some company too.",
     );
   }
   if (
@@ -540,7 +540,7 @@ function conversation(law) {
       "greeting",
       true,
       "Hey there. First time in town?",
-      "Hi! You caught me just before my break.",
+      "Hi! Have you met anyone in town yet?",
     );
   // A reason can follow "let me in", or be the whole message.
   // Keep the activity ahead of incidental words like "night" or "rules".
@@ -596,7 +596,7 @@ function conversation(law) {
               ". Tell them Pip sent you.",
       ),
       focus:
-        /\b(?:beach|surf\w*|swim\w*|ocean|pool|waves?|sand|towel\w*|lifeguard\w*|lake|water|river|sea)\b/i,
+        /\b(?:beach|surf\w*|swim\w*|ocean|pool|tides?|dip|waves?|sand|towel\w*|lifeguard\w*|lake|water|river|sea)\b/i,
     };
   }
   if (
@@ -835,7 +835,6 @@ function everyday(law, id, ok) {
     return answer(
       pick(
         subject + "? Now that’s a first for this gate. Come on in.",
-        subject + "? I’ll have to hear that story on my break.",
         "You had me at “" + topic + ".” I’ll get the gate.",
       ),
     );

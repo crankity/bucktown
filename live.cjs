@@ -36,10 +36,11 @@ function photos(user) {
 }
 function normalize(type, d) {
   const u = d.user || {};
-  const user = String(u.uniqueId || u.displayId || u.nickname || "")
-    .trim()
-    .replace(/^@/, "")
-    .slice(0, 24);
+  const user = String(u.uniqueId || u.displayId || u.nickname || "").replace(
+    /^@/,
+    "",
+  );
+  if (user.length > 24) return;
   if (!user) return;
   const id = d.common?.msgId || d.event?.msgId || d.msgId;
   const base = { user };
@@ -61,9 +62,8 @@ function normalize(type, d) {
       id: group ? "combo:" + user + ":" + giftId + ":" + group : id,
     };
   }
-  const law = String(d.content || d.comment || "")
-    .trim()
-    .slice(0, 96);
+  const law = String(d.content || d.comment || "");
+  if (law.length > 96) return;
   if (!law) return;
   return { ...base, id, law, photos: photos(u) };
 }
