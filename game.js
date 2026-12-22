@@ -6,7 +6,7 @@ import {
   defaults,
   safe,
   clean,
-  parse,
+  studioEvents,
   boost,
   local,
   climate,
@@ -511,7 +511,20 @@ function moderate(user, law) {
   }
   return !reason;
 }
-function enqueue(user, law, fake = false, icon = "") {
+function setPhoto(img, entry) {
+  const first = entry.photos?.[0] || entry.photo;
+  if (img.dataset.source === first) return;
+  img.dataset.source = first;
+  img.referrerPolicy = "no-referrer";
+  let index = 0;
+  img.onerror = () => {
+    const next = entry.photos?.[++index];
+    if (!next) img.onerror = null;
+    img.src = next || entry.photo;
+  };
+  img.src = first;
+}
+function enqueue(user, law, fake = false, icon = "", label = "", photos) {
   user = clean(user).slice(0, 24);
   law = clean(law)
     .replace(/^in this town[ ,.…-]*/i, "")
@@ -530,6 +543,8 @@ function enqueue(user, law, fake = false, icon = "") {
       user,
       law,
       photo: profile(user, icon, fake),
+      photos,
+      label,
       id: n,
       fake,
       ...local(law, n),
@@ -837,6 +852,18 @@ function state() {
   };
 }
 let lastParty = false;
+function displayUser(el, entry) {
+  if (entry?.label) {
+    if (el.firstElementChild?.dataset.label === entry.label) return;
+    const image = document.createElement("img");
+    image.dataset.label = entry.label;
+    image.alt = "Viewer name";
+    image.className = "studioName";
+    image.src = "data:image/png;base64," + entry.label;
+    el.replaceChildren(image);
+  } else if (el.firstElementChild || el.textContent !== (entry?.user || ""))
+    el.textContent = entry?.user || "";
+}
 function paint(s) {
   let c = s.cur,
     stamp = s.step === 3;
@@ -864,12 +891,11 @@ function paint(s) {
     badge.style.backgroundImage = s.giftIcon ? "url(" + s.giftIcon + ")" : "";
   }
   $("who").hidden = !c || s.step === 4;
-  put("tag", c ? c.user : "");
+  displayUser($("tag"), c);
   $("card").hidden = !c || s.step === 4;
   if (c) {
-    for (let id of ["avatar", "mini"])
-      if ($(id).src !== c.photo) $(id).src = c.photo;
-    put("name", c.user);
+    for (let id of ["avatar", "mini"]) setPhoto($(id), c);
+    displayUser($("name"), c);
     put("job", c.job);
     put("form", stamp && c.ok ? "★  CITIZEN CARD" : "★  ENTRY APPLICATION");
     put("num", "Nº " + String(c.id).padStart(5, "0"));
@@ -877,7 +903,8 @@ function paint(s) {
     put("stamp", stamp ? (c.ok ? "APPROVED" : "DENIED") : "");
     $("stamp").style.color = c.ok ? "#09834f" : "#dc3426";
   }
-  put("speaker", s.step === 1 ? c.user : "OFFICER PIP");
+  if (s.step === 1) displayUser($("speaker"), c);
+  else put("speaker", "OFFICER PIP");
   put(
     "line",
     s.step === 1
@@ -964,7 +991,7 @@ if (feed) {
       (s.space ? "Luna Base" : towns[town]) +
       "   ·   " +
       (cur
-        ? cur.user + "   ·   " + q.length + " waiting"
+        ? (cur.label ? "Viewer" : cur.user) + "   ·   " + q.length + " waiting"
         : "Waiting for a rule");
     if ($("activity").textContent !== label) $("activity").textContent = label;
   }, 1000 / 30);
@@ -1311,12 +1338,100 @@ crop.forEach((n, i) => {
   el.value = n;
   $(i < 4 ? "crop" : "photoCrop").append(el);
 });
+let direct = false,
+  directSession = 0,
+  polling = false,
+  totalLive = 0;
+$("handle").value = localStorage.broadcaster || "";
+function directControls(active) {
+  direct = active;
+  directSession++;
+  for (const id of ["handle", "inspect", "live", "demo"])
+    $(id).disabled = active;
+  $("connectLive").textContent = active ? "Disconnect" : "Connect LIVE";
+  $("status").textContent = active
+    ? "Screen reader off during direct connection."
+    : "Screen reader off";
+}
+$("directForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const handle = $("handle").value.trim().replace(/^@/, "");
+  if (!direct && !/^[\w.]{1,24}$/.test(handle)) {
+    $("directStatus").textContent =
+      "Enter the channel @username, without a link.";
+    return;
+  }
+  $("connectLive").disabled = true;
+  if (direct) {
+    directControls(false);
+    await api("direct");
+    clearQueue();
+    $("directPreview").replaceChildren();
+    $("directStatus").textContent = "Disconnected.";
+  } else {
+    mode(false);
+    localStorage.broadcaster = handle;
+    totalLive = 0;
+    $("directPreview").replaceChildren();
+    $("directStatus").textContent = "Connecting…";
+    const r = await api("direct", { handle });
+    if (r.error) $("directStatus").textContent = r.error;
+    else directControls(true);
+  }
+  $("connectLive").disabled = false;
+};
+if (!feed)
+  setInterval(async () => {
+    if (!direct || polling) return;
+    const token = directSession;
+    polling = true;
+    const r = await api("directPoll");
+    polling = false;
+    if (!direct || token !== directSession) return;
+    if (r.error || r.phase === "ended") {
+      directControls(false);
+      $("directStatus").textContent = r.error || r.message;
+      return;
+    }
+    for (const e of r.events || []) {
+      totalLive++;
+      const row = document.createElement("div"),
+        photo = document.createElement("img");
+      let message = e.law;
+      if (!e.law) {
+        const name = giftList.find(([, id]) => id === e.giftId)?.[0] || e.gift;
+        const map = maps.find((m) => giftKey(m[0]) === giftKey(name));
+        if (map) gift(e.user, map, e.qty);
+        message = (name || "Gift") + " ×" + e.qty;
+      } else {
+        const added = enqueue(e.user, e.law, false, "", "", e.photos);
+        if (!added) message += " · skipped";
+        if (e.photos?.length) {
+          setPhoto(photo, { photos: e.photos, photo: profile(e.user) });
+          row.append(photo);
+        }
+      }
+      row.append(document.createTextNode("@" + e.user + " · " + message));
+      $("directPreview").prepend(row);
+      while ($("directPreview").childElementCount > 4)
+        $("directPreview").lastElementChild.remove();
+    }
+    $("directStatus").textContent =
+      r.message +
+      (r.phase === "connected"
+        ? " · " + totalLive + (totalLive === 1 ? " event" : " events")
+        : "");
+  }, 400);
+
 async function reader(on, play) {
+  if (direct) return;
+  $("connectLive").disabled = on;
   reading = on;
   live = play;
   baseline = true;
-  if (live) mode(false);
-  else if (!on) {
+  if (live) {
+    mode(false);
+  } else if (!on) {
     clearQueue();
     if (armed) stopLocal();
     setAI(false);
@@ -1344,39 +1459,59 @@ if (!feed)
     let token = generation,
       r = await api("poll");
     if (!reading || generation !== token) return;
+    const events = studioEvents(r.cards || [], maps);
     $("status").textContent =
       r.error ||
-      (live ? "Live · " : "Preview · ") +
-        (r.method === "Window"
-          ? "Studio window capture"
-          : "visible screen reader");
+      (live ? "Reader on" : "Preview") +
+        " · " +
+        events.length +
+        " visible chat events · " +
+        (r.method === "Window" ? "Studio window" : "screen");
     $("preview").replaceChildren();
-    (r.lines || "").split("\n").forEach((text, i) => {
-      let row = document.createElement("div");
-      if (r.icons?.[i]) {
-        let img = document.createElement("img");
-        img.src = profile("", r.icons[i]);
+    if (!events.length && !r.error)
+      $("preview").textContent =
+        "Waiting for viewer comments. Keep profile photos and messages inside the crop.";
+    for (const event of events) {
+      const row = document.createElement("div"),
+        name = document.createElement("strong");
+      if (event.icon) {
+        const img = document.createElement("img");
+        img.src = profile("", event.icon);
         row.append(img);
       }
-      row.append(document.createTextNode(text));
+      displayUser(name, event);
+      row.append(
+        name,
+        document.createTextNode(
+          " · " + (event.gift ? event.gift + " ×" + event.qty : event.law),
+        ),
+      );
       $("preview").append(row);
-    });
+    }
     if (!live || r.error) return;
-    let events = parse(r.lines || "", maps),
-      seen = new Map([...history].filter(([, v]) => now - v.time < 18));
-    for (let e of events) {
-      let k = (e.user + "|" + (e.gift || e.law)).toLowerCase(),
+    const seen = new Map([...history].filter(([, v]) => now - v.time < 18));
+    // Each viewer gets one place. Prefer their latest visible comment.
+    const latest = new Map();
+    for (const e of events) if (!e.gift) latest.set(e.user.toLowerCase(), e);
+    for (const e of events) {
+      const k = JSON.stringify([
+          e.label ? "image-name" : e.user.toLowerCase(),
+          e.gift || "",
+          e.law?.toLowerCase(),
+        ]),
         n = e.qty || 1,
         old = history.get(k)?.n || 0;
       seen.set(k, { n, time: now });
-      if (baseline || old >= n) continue;
-      if (e.gift)
-        gift(
-          e.user,
-          maps.find((m) => m[0] === e.gift),
-          n - old,
-        );
-      else enqueue(e.user, e.law, false, r.icons?.[e.row]);
+      if (old >= n) continue;
+      if (e.gift) {
+        if (!baseline)
+          gift(
+            e.user,
+            maps.find((m) => m[0] === e.gift),
+            n - old,
+          );
+      } else if (latest.get(e.user.toLowerCase()) === e)
+        enqueue(e.user, e.law, false, e.icon, e.label);
     }
     history = seen;
     baseline = false;

@@ -31,6 +31,7 @@ for (const f of [
   "reader.ps1",
   "capture.ps1",
   "server.cjs",
+  "live.cjs",
   "officer.cjs",
   "voice.cjs",
   "desktop.cjs",
@@ -87,6 +88,7 @@ function includeModule(dir) {
   }
 }
 includeModule("node_modules/electron-updater");
+includeModule("node_modules/tiktok-live-connector");
 const manifest = {
   name: "bucktown-desktop",
   type: "module",

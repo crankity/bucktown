@@ -2,6 +2,12 @@
 
 An editable Windows x64 livestream game. The Game window is the vertical broadcast feed. The Director controls the queue, gifts, audio, weather and towns. Closing the Director exits both windows. [See the operating guide](USAGE.txt).
 
+## Connecting TikTok LIVE
+
+For an active public LIVE, enter the channel @username under **TikTok LIVE · Direct** and click **Connect LIVE**. Stop **Preview reader** or **Stop live reader** first if the button is disabled. Direct mode uses the unofficial [TikTok-Live-Connector](https://github.com/zerodytrash/TikTok-Live-Connector) and Euler Stream signing without account cookies. It uses message IDs to filter repeats and prefers larger profile photos when available. Availability depends on TikTok and the signing service.
+
+To use the screen reader instead, disconnect direct mode and preview the Studio crop. The screen reader can see older messages even when the channel is offline.
+
 ## Game updates and voices
 
 In the desktop Director, open **Game updates** and choose **Check for updates**. Download a newer stable version when available. **Install & restart** closes the game and Director, so finish streaming first. Updates come from [GitHub Releases](https://github.com/crankity/bucktown/releases). The portable copy switches to the installed Windows edition on its first update. Use the installed shortcut from then on. Both desktop editions share settings. The source editor links to releases and keeps local edits in place.
@@ -55,7 +61,7 @@ The included executable already has the compiled background reader. To compile i
 npm run pack
 ```
 
-The output includes `build/portable/Bucktown.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for either reader. Minimized Studio windows cannot reliably supply frames. The game itself works offline.
+The output includes `build/portable/Bucktown.exe`, a versioned Windows installer, its blockmap and `latest.yml`. Run `node verify-release.cjs` to check the files. These builds are unsigned unless signing is configured. The portable target unpacks itself temporarily on launch. No separate Node.js or npm install is needed for players. Without the optional native DLL, source mode falls back to visible-screen capture. Windows English OCR is required for Studio screen capture only. Minimized Studio windows cannot reliably supply frames. The game itself works offline.
 
 ## Publishing policy
 

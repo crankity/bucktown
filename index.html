@@ -115,7 +115,24 @@
         <button id="forget">Remove saved clips</button>
       </div>
     </details>
-    <h3>TikTok LIVE Studio</h3>
+    <h3>TikTok LIVE · Direct</h3>
+    <form id="directForm" class="row">
+      <input
+        id="handle"
+        aria-label="TikTok LIVE username"
+        placeholder="@yourusername"
+        maxlength="25"
+        required
+        autocomplete="off"
+      />
+      <button id="connectLive">Connect LIVE</button>
+    </form>
+    <p id="directStatus" role="status">
+      Requires a public LIVE. Uses TikTok-Live-Connector and Euler Stream
+      signing. No sign-in. Connecting stops demo entries.
+    </p>
+    <div id="directPreview"></div>
+    <h3>TikTok LIVE Studio · Screen fallback</h3>
     <div class="row">
       <button id="inspect">Preview reader</button
       ><button id="live">Start live reader</button>

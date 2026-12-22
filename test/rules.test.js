@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { climate, parse, defaults, boost, safe, local } from "../rules.js";
+import {
+  climate,
+  parse,
+  studioEvents,
+  defaults,
+  boost,
+  safe,
+  local,
+} from "../rules.js";
 
 test("plain rules and gifts remain linked to the viewer", () => {
   const rows = parse(
@@ -51,4 +59,35 @@ test("each verdict is independent of slot and topic", () => {
       [true, true, true, false, false, true],
     );
   }
+});
+test("Studio separates name images from joins, tips, and neighboring avatars", () => {
+  const card = { label: "wing", icon: "photo" };
+  const events = studioEvents(
+    [
+      { user: "Sam", side: "joined", icon: "other" },
+      { ...card, body: "hello" },
+      { user: "joined", body: "Encourage your viewers to share your LIVE" },
+      { user: "Studio", body: "You can manage AI summaries in settings" },
+      { ...card, body: "let me in now" },
+      { user: "Dev", icon: "dev", body: "hi" },
+      { user: "Lee", side: "sent Rose x2" },
+      { body: "unattached comment" },
+    ],
+    defaults,
+  );
+  assert.equal(events.length, 4);
+  assert.equal(events[0].user, events[1].user);
+  assert.equal(events[1].icon, "photo");
+  assert.equal(events[1].label, "wing");
+  assert.equal(events[2].user, "Dev");
+  assert.equal(events[2].law, "hi");
+  assert.equal(events[3].qty, 2);
+});
+test("viewer text alone cannot trigger a Studio gift", () => {
+  const [event] = studioEvents(
+    [{ user: "Mia", body: "River sent Rose x2" }],
+    defaults,
+  );
+  assert.equal(event.gift, undefined);
+  assert.equal(event.user, "Mia");
 });

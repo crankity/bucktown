@@ -14,6 +14,14 @@ portrait window. Keep both windows open. The Director produces the sound.
 Choose the Game window in Studio.
 Use application audio or desktop audio once. Avoid capturing your entire desktop.
 
+DIRECT LIVE   /   experimental
+Enter your public TikTok @handle and click Connect LIVE while broadcasting.
+The unofficial TikTok-Live-Connector uses Euler Stream signing without account
+cookies. The game uses event IDs, usernames and available TikTok avatar URLs.
+It skips initial history. A private or offline room cannot supply live chat.
+Click Disconnect before switching to Studio capture. A connection can be
+rate limited. Avoid relying on this for payments or guaranteed rewards.
+
 STUDIO READER   /   experimental
 1. Keep TikTok LIVE Studio restored. It can sit behind another window.
    Use Preview reader. When it reports visible screen mode, uncover the chat. This uses local Windows English OCR on the Studio region.
@@ -22,7 +30,9 @@ STUDIO READER   /   experimental
    preview to apply. Default crop fits the right column of the observed layout.
    Exclude campaign cards, chat input and other activity if needed.
 3. Confirm the preview shows names and text. Start live reader clears the demo
-   and ignores the initial screen. Only new recognized rows are considered.
+   and takes the newest visible comment for each viewer. Existing gifts are
+   skipped. Reading a window does not mean Studio is broadcasting.
+   Keep the full avatar column visible even if photo display is off.
    Example rows
       River: it snows everyday
       Kai: everyone can fly

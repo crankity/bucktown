@@ -1,6 +1,6 @@
 {
   "name": "bucktown-source",
-  "version": "0.1.1",
+  "version": "1.0.3",
   "description": "A customizable 3D town checkpoint game for vertical livestreams",
   "license": "MIT",
   "private": true,
@@ -22,7 +22,8 @@
     "kokoro-js": "1.2.1",
     "onnxruntime-node": "1.21.0",
     "phonemizer": "1.2.1",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "tiktok-live-connector": "2.6.0"
   },
   "devDependencies": {
     "electron": "^42.11.18",

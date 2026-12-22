@@ -75,6 +75,37 @@ export function giftKey(value) {
   const key = value.trim().toLowerCase();
   return key === "doughnut" ? "donut" : key === "dinosaur" ? "dino" : key;
 }
+// Keep each OCR message attached to its own Studio avatar, even when the
+// display name is an image. The local key is for queue identity only.
+export function studioEvents(cards, maps) {
+  const out = [];
+  const notice =
+    /^(?:joined|followed|shared|liked|live chat|top viewers|encourage your viewers|live and invite more|you can manage a[iIl] summaries|gifts and super fan|add comments?|comments dur\w+ live|settings|appears? here)\b/i;
+  for (const card of cards) {
+    let user = clean(card.user || "").replace(/^@/, ""),
+      body = clean(card.body || ""),
+      side = clean(card.side || "");
+    if (notice.test(user) || notice.test(side) || notice.test(body)) continue;
+    const label = user ? "" : card.label;
+    if (!user) {
+      if (!label) continue;
+      let hash = 0;
+      for (const ch of label + (card.icon || ""))
+        hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0;
+      user = "Viewer " + (hash >>> 0).toString(36);
+    }
+    const meta = { user, icon: card.icon, label };
+    const gift = side.match(
+      /\b(?:sent|gifted)\s+(?:a\s+)?(.+?)(?:\s*[x×]\s*(\d+))?$/i,
+    );
+    if (gift) {
+      const found = maps.find((m) => giftKey(m[0]) === giftKey(gift[1]));
+      if (found)
+        out.push({ ...meta, gift: found[0], qty: Math.min(99, +gift[2] || 1) });
+    } else if (body) out.push({ ...meta, law: body });
+  }
+  return out;
+}
 export function parse(rows, maps) {
   const out = [];
   let prev = "",
@@ -89,7 +120,7 @@ export function parse(rows, maps) {
     const l = clean(raw);
     if (
       !l ||
-      /^(live chat|campaigns|top viewers|gifts and super fan|no online viewers|type a message)/i.test(
+      /^(joined|followed|liked|shared|encourage your viewers|live and invite|you can manage a[il] summaries|live chat|campaigns|top viewers|gifts and super fan|no online viewers|type a message)/i.test(
         l,
       )
     ) {

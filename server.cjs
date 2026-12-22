@@ -6,11 +6,13 @@ const http = require("node:http"),
 const port = Number(process.env.BUCKTOWN_PORT) || 48932;
 const host = "127.0.0.1:" + port,
   url = "http://" + host;
+const direct = require("./live.cjs").createLive();
 let reader,
   latest = { error: "Reader off" },
   last = 0,
   seq = 0;
 function stop() {
+  direct.stop();
   reader?.kill();
   reader = null;
   latest = { error: "Reader off" };
@@ -219,6 +221,15 @@ const server = http.createServer(async (req, res) => {
       res.setHeader("Content-Type", "audio/wav");
       return res.end(b);
     }
+    if (key === "direct") {
+      stop();
+      last = Date.now();
+      if (d.handle) direct.start(d.handle);
+    }
+    if (key === "directPoll") {
+      last = Date.now();
+      out = direct.poll();
+    }
     if (key === "reader") {
       last = Date.now();
       if (d.crop) run(d.crop);
@@ -251,7 +262,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 setInterval(() => {
-  if (reader && Date.now() - last > 5000) stop();
+  if ((reader || direct.active) && Date.now() - last > 15000) stop();
 }, 2000);
 process.on("exit", stop);
 
