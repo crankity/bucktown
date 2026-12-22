@@ -75,6 +75,7 @@ let crop = JSON.parse(localStorage.crop || "[80.5,19,18.5,78]"),
   live = false,
   reading = false,
   armed = false;
+let loadingOfficer = !feed && localStorage.officerAI !== "off";
 let evacuated = false,
   generation = 0;
 let q = [],
@@ -642,7 +643,7 @@ function change() {
   evacuated = false;
   population = no = 0;
   round = now;
-  transition = now + 2.2;
+  transition = now + 0.85;
   weather = now + 25 + Math.random() * 45;
 }
 function clearQueue() {
@@ -710,6 +711,7 @@ function tick() {
     return;
   }
   if (!cur) start();
+  else if (step === 1 && usesAI(cur)) query(cur);
   if (!cur) return;
   let a = now - cur.start;
   if (sound && step === 1 && !cur.pending && !cur.prepared) {
@@ -724,7 +726,7 @@ function tick() {
     step === 1 &&
     !speaking &&
     a >= cur.read &&
-    (!armed || !cur.pending || a >= 9)
+    ((!loadingOfficer && (!armed || !cur.pending)) || a >= 9)
   ) {
     step = 2;
     cur.line = spokenReply(cur);
@@ -843,14 +845,16 @@ function paint(s) {
           : "Take the exit on your right!"
         : c
           ? c.line
-          : "What’s one rule for " +
+          : "Why should I let you into " +
             (s.space ? "Luna Base" : towns[s.town]) +
             "?",
   );
-  put("wipe", s.space ? "Luna Base" : towns[s.town]);
+  put("wipe", "");
   $("wipe").style.opacity = Math.min(1, Math.max(0, s.wipe));
-  const cinema = !!(s.launch || s.blast);
-  document.querySelector("main").classList.toggle("cinema", cinema);
+  const cinema = !!(s.launch || s.blast || s.wash);
+  document
+    .querySelector("main")
+    .classList.toggle("cinema", cinema || s.wipe > 0);
   const curtain = s.blast
     ? Math.max(0, 1 - Math.abs(s.blast - 5.76) / 0.238)
     : 0;
@@ -1098,6 +1102,10 @@ async function findModels() {
   if (list.includes(localStorage.localModel))
     $("model").value = localStorage.localModel;
   $("model").disabled = $("localArm").disabled = !list.length;
+  if (armed && list.includes(localStorage.localModel)) {
+    $("localInfo").textContent = "Local AI active · " + localStorage.localModel;
+    return;
+  }
   $("localInfo").textContent =
     r.error ||
     (list.length
@@ -1111,17 +1119,21 @@ $("getOllama").onclick = async () => {
 };
 async function enableLocal() {
   const model = $("model").value;
+  loadingOfficer = true;
   localStorage.localModel = model;
   $("localArm").disabled = $("model").disabled = true;
   $("localInfo").textContent = "Loading " + model + "…";
   const r = await api("local", { model });
   $("localArm").disabled = $("model").disabled = false;
+  loadingOfficer = false;
+  if (r.ready) localStorage.officerAI = "on";
   setAI(!!r.ready);
   $("localInfo").textContent =
     r.error || "Ready · viewers, tests and demo get AI replies";
 }
 $("localArm").onclick = () => {
   if (armed) {
+    localStorage.officerAI = "off";
     setAI(false);
     stopLocal();
   } else enableLocal();
@@ -1129,7 +1141,21 @@ $("localArm").onclick = () => {
 $("model").onchange = () => {
   if (armed) enableLocal();
 };
-if (!feed) findModels();
+if (!feed)
+  findModels()
+    .then(() => {
+      const selected = localStorage.localModel || "qwen3.5:4b";
+      if (
+        localStorage.officerAI !== "off" &&
+        [...$("model").options].some((o) => o.value === selected)
+      ) {
+        $("model").value = selected;
+        return enableLocal();
+      }
+    })
+    .finally(() => {
+      loadingOfficer = false;
+    });
 if (crop.length === 4) crop.push(6, 26, 0);
 crop.forEach((n, i) => {
   let el = document.createElement("input");

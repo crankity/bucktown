@@ -379,7 +379,140 @@ function transformation(law) {
     "If we turn " + a + " into " + b + ", how do we change them back?",
   ];
 }
+// A comment can be a greeting, a story, a request or a direct attack.
+function conversation(law) {
+  const s = clean(law)
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\bu\b/g, "you")
+    .replace(/\b(?:ur|youre)\b/g, "you are")
+    .replace(/\bh8\b/g, "hate");
+  const entry = (intent, ok, ...lines) => ({
+    intent,
+    ok,
+    lines,
+    job: "Visitor",
+  });
+  if (
+    /^(?:(?:hey|bro|pip|officer|lol|man) )*(?:(?:i|we) (?:really |so |absolutely )?(?:hate|despise|cant stand|dont like) (?:you|pip|this town)|hate you|you (?:suck|stink|are (?:so |a |an )*(?:stupid|dumb|ugly|idiot|loser|trash))|shut up|nobody likes you)(?: |$)/.test(
+      s,
+    ) &&
+    !/\b(?:sorry|apologize|take it back)\b/.test(s)
+  )
+    return entry(
+      "direct insult",
+      false,
+      "We just met. Want to try that greeting again?",
+      "You don't have to like me, but you do have to be civil.",
+      "That's how you say hello? Try again tomorrow.",
+    );
+  if (/\b(?:dont|do not|never) hate (?:you|pip)\b/.test(s))
+    return entry(
+      "reassurance",
+      true,
+      "Good. For a second there I thought I'd done something wrong.",
+    );
+  if (
+    /\b(?:sorry|apologize|take it back)\b/.test(s) &&
+    /\b(?:said|rude|mean|hate you|insulted)\b/.test(s)
+  )
+    return entry("apology", true, "Thanks for saying that. Let's start over.");
+  if (
+    /^(?:i|we) (?:really )?(?:hate|cant stand|dont like) (?:this |the )?weather\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "complaint about weather",
+      true,
+      "I hear you. Try standing out here in it for eight hours.",
+    );
+  if (
+    /^(?:i|we) (?:really )?(?:hate|cant stand|dont like) (?!you\b|pip\b)/.test(
+      s,
+    )
+  )
+    return entry(
+      "complaint about something else",
+      true,
+      "Fair enough. What would make it better for you?",
+    );
+  if (/\b(?:lost my job|got fired|got laid off)\b/.test(s))
+    return entry(
+      "lost a job",
+      true,
+      "I'm sorry. Want me to show you the job board by the square?",
+    );
+  if (
+    /^(?:i |im )?(?:am )?(?:really )?(?:sad|lonely|scared|nervous|having a bad day|had a bad day)\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "needs support",
+      true,
+      "Come sit with me for a minute. Want to talk about it?",
+      "There's a quiet bench by the gate. I'll keep you company.",
+    );
+  if (
+    /^(?:hi|hello|hey|howdy|yo|good morning|good evening)(?: there| pip| officer| everyone)?$/.test(
+      s,
+    )
+  )
+    return entry(
+      "greeting",
+      true,
+      "Hey there. First time in town?",
+      "Hi! You caught me just before my break.",
+    );
+  if (
+    /^(?:i |we )?(?:love|like) you$/.test(s) ||
+    /^you are (?:kind|nice|awesome|cool)$/.test(s)
+  )
+    return entry(
+      "compliment",
+      true,
+      "Aw, thanks. You just made my shift a little easier.",
+    );
+  if (
+    /^(?:can|may|could) (?:i|we) (?:come|get|go) in\b|^(?:let me in|please let me in)\b/.test(
+      s,
+    ) &&
+    s.split(" ").length < 7
+  )
+    return entry(
+      "asks to enter",
+      true,
+      "Go ahead. Watch your step by the gate.",
+    );
+  if (
+    /^(?:i will|ill|i can|let me) (?:take|steal|keep|grab)\b.*\b(?:everyones|all the|your|everyone elses)\b/.test(
+      s,
+    ) ||
+    /^everyone (?:must|has to) give me\b/.test(s)
+  )
+    return entry(
+      "taking things from the neighbors",
+      false,
+      "You can ask folks to share, but they get to say no.",
+    );
+  if (
+    /^(?:i will|ill|i can|let me) (?:help|volunteer|clean up|look after|feed|donate|fix|repair|cook|bake|build)\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "offers help",
+      true,
+      "I'll take you up on that. We could use an extra pair of hands.",
+    );
+}
 export function ideas(law) {
+  const interaction = conversation(law);
+  if (interaction) return interaction;
   const change = transformation(law);
   if (change)
     return {
@@ -400,32 +533,38 @@ export function ideas(law) {
     };
 }
 export function local(law, id, random = Math.random) {
+  const interaction = conversation(law);
+  if (interaction)
+    return {
+      ok: interaction.ok,
+      line: interaction.lines[id % interaction.lines.length],
+      job: interaction.job,
+    };
   const ok = random() < 0.55;
   const transform = transformation(law);
   if (transform) return { ok, job: transform[0], line: transform[ok ? 1 : 2] };
   const hit = situations.find(([pattern]) => pattern.test(law));
   if (hit) return { ok, job: hit[1], line: hit[ok ? 2 : 3] };
-  const lines = ok
-    ? [
-        "Let's give it a week. You can tell me how it went.",
-        "All right, but you're helping me explain this to the mayor.",
-        "I'll put you down as the first volunteer.",
-        "I was hoping someone would ask. Come on through.",
-      ]
-    : [
-        "I need a little more detail before I sign off on that.",
-        "What's the plan if the neighbors object?",
-        "That's a bigger call than I can make from this booth.",
-        "Come back with a plan that works for the whole street.",
-      ];
+  if (
+    /^(can we|what if|how about|everyone|everybody|nobody|all |can i|could we|there should|we should|lets )/i.test(
+      law,
+    )
+  ) {
+    return {
+      ok,
+      job: "Town Planner",
+      line: ok
+        ? "Let's try it for a day. You can help me get it started."
+        : "Who's going to make sure that works for everyone?",
+    };
+  }
   return {
-    ok,
-    job: [
-      "Town Inventor",
-      "Rule Inspector",
-      "Mayor’s Assistant",
-      "Town Planner",
-    ][id % 4],
-    line: lines[Math.floor(random() * lines.length)],
+    ok: false,
+    job: "Visitor",
+    line: [
+      "Tell me a little more. What brings you here?",
+      "Hang on, I didn't catch that. Can you say it another way?",
+      "Give me a reason to open this gate for you.",
+    ][id % 3],
   };
 }

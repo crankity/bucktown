@@ -532,18 +532,9 @@ button:disabled {
 #version {
   color: #fff;
 }
-.cinema #card,
-.cinema #speech,
-.cinema #who,
-.cinema footer,
-.cinema .confetti {
-  visibility: hidden;
-}
-.cinema #gift {
-  top: auto;
-  bottom: 6%;
-  font-size: 3.55cqw;
-  box-shadow: 0 0.6cqw 0 #29135280;
+/* Only the rendered scene and transition layers survive a cut. */
+main.cinema > :not(canvas):not(#flash):not(#wipe) {
+  display: none !important;
 }
 #flash {
   z-index: 8;

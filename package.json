@@ -1,6 +1,6 @@
 {
   "name": "gatehouse-source",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A customizable 3D town checkpoint game for vertical livestreams",
   "license": "MIT",
   "private": true,

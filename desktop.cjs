@@ -161,10 +161,33 @@ if (!app.requestSingleInstanceLock()) {
       await director.webContents.executeJavaScript(
         "document.querySelector('[title=\"Test gift\"]').click()",
       );
-      await wait(2050);
+      const feedCheck = (code) => game.webContents.executeJavaScript(code);
+      async function waitForScene(condition) {
+        for (let i = 0; i < 100; i++) {
+          if (await feedCheck(condition)) return;
+          await wait(100);
+        }
+        throw Error("Timed out waiting for scene: " + condition);
+      }
+      const cleanCut =
+        "document.querySelector('main').classList.contains('cinema') && [...document.querySelectorAll('main > :not(canvas):not(#flash):not(#wipe)')].every(o=>o.getClientRects().length===0)";
+      const playing =
+        "!document.querySelector('main').classList.contains('cinema') && document.querySelector('header').getClientRects().length>0";
+      await waitForScene(cleanCut);
+      await wait(1850);
       await shot(game, "launch");
-      await wait(3550);
+      await waitForScene(
+        playing +
+          " && document.getElementById('town').textContent==='Luna Base'",
+      );
       await shot(game, "moon");
+      await click("reset");
+      await inspect("window.testGift(['TikTok Universe','Nuke',6])");
+      await waitForScene(cleanCut);
+      await wait(2150);
+      await shot(game, "impact");
+      await waitForScene(playing);
+
       await click("demo");
       await wait(1300);
       const stopped = await game.webContents.executeJavaScript(

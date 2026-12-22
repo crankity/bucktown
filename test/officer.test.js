@@ -98,3 +98,43 @@ test("Scripted answers match the whole word and pass moderation", () => {
     }
   }
 });
+test("Pip judges the speaker, including when a model gives a canned approval", async () => {
+  const law = "i hate u";
+  const { askLocal, calls } = setup({
+    allow: true,
+    job: "Mayor's Assistant",
+    line: "I was hoping someone would ask. Come on through.",
+  });
+  const reply = await askLocal({ law, ideas: ideas(law) });
+  assert.equal(reply.ok, false);
+  assert.doesNotMatch(reply.line, /come on through|hoping/i);
+  assert.match(calls[0].messages[0].content, /one vote/);
+  assert.deepEqual(JSON.parse(calls[0].messages.at(-1).content), {
+    comment: law,
+  });
+});
+test("offline decisions distinguish an insult from negation, hardship and frustration", () => {
+  for (const law of [
+    "i hate u",
+    "I HATE YOU!!!",
+    "i h8 u",
+    "you are stupid",
+    "ur dumb",
+    "everyone has to give me their pizza",
+  ]) {
+    const reply = local(law, 1, () => 0);
+    assert.equal(reply.ok, false, law);
+    assert.ok(safe(reply.line), law);
+  }
+  for (const law of [
+    "I don't hate you",
+    "I hate waking up early",
+    "I hate this weather",
+    "I lost my job",
+    "I'm sorry I said I hate you",
+    "hi pip",
+    "I can fix bikes",
+  ]) {
+    assert.equal(local(law, 2, () => 0.99).ok, true, law);
+  }
+});

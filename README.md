@@ -10,11 +10,11 @@ In the desktop Director, open **Game updates** and choose **Check for updates**.
 
 Click a gift picture to search the 22 preset gifts or add a custom name. The game uses TikTok LIVE artwork in the picker and event banner. Custom names without artwork stay text-only. Donut and Doughnut both match the same gift.
 
-Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe event evacuates the town, clears the population and shows the impact, shock waves and crater before the street returns. Both sequences pause the current application. Rose, Donut, Umbrella and Confetti have their own visual effects. **Clear effects** returns to the regular scene.
+Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe event evacuates the town, clears the population and shows the impact, shock waves and crater before the street returns. Both sequences pause the current application and hide all game overlays through the transition. Rose, Donut, Umbrella and Confetti have their own visual effects. **Clear effects** returns to the regular scene.
 
 ## Officer dialogue
 
-In **Local AI (Ollama)**, choose an installed chat model and click **Enable local AI**. We tested with `qwen3.5:4b`. The officer reads each request on its own, chooses a decision and checks the wording against that decision. Recent replies are compared locally to avoid repeats. The control panel reports when a slow, unclear or filtered answer falls back to the script. Only the game applies gifts and announces the final verdict. The scripted mode also works without Ollama.
+Director starts your previously selected local model or an installed `qwen3.5:4b` automatically. Click **Disable local AI** to keep the script active across launches. To select another model use **Local AI (Ollama)**. We tested with `qwen3.5:4b`. Officer Pip listens to each applicant at the gate of a make-believe town, votes on admission based on their actual message and checks the wording against that decision. Recent replies are compared locally to avoid repeats. The control panel reports when a slow, unclear or filtered answer falls back to the script. Only the game applies gifts and announces the final verdict. The scripted mode also works without Ollama.
 
 ## Run the source
 

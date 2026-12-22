@@ -39,7 +39,9 @@ STUDIO READER   /   experimental
 LOCAL AI   /   optional, runs on this PC with Ollama
 1. Install Ollama from https://ollama.com/download (button in Director).
 2. In a terminal run: ollama pull qwen3.5:4b
-3. Click Find models, pick one, then Enable local AI.
+3. Director starts your saved model or the installed qwen3.5:4b by default.
+   Disable local AI to stay in scripted mode. To change models, click Find
+   models, choose one, then enable local AI if needed.
 No account is needed and viewer text stays on this PC. Viewer, test and demo
 entries plus live gifts get AI replies. A slow or filtered reply uses the script
 for that entry only. Stopping the reader
