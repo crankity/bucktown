@@ -161,7 +161,9 @@ if (!app.requestSingleInstanceLock()) {
       await director.webContents.executeJavaScript(
         "document.querySelector('[title=\"Test gift\"]').click()",
       );
-      await wait(1300);
+      await wait(2050);
+      await shot(game, "launch");
+      await wait(3550);
       await shot(game, "moon");
       await click("demo");
       await wait(1300);

@@ -59,8 +59,8 @@ Bellwick, Coral Quay and Frostpine rotate in order every 120 seconds.
 The two counters reset. Waiting entries and active gift timers carry over.
 Up to 40 waiting applicants, 7 rendered cars including the current one.
 Rose moves a queued sender up one spot per rose, or saves credit if absent.
-Galaxy sends everyone to Luna Base with helmets and six-wheel rovers for 300 seconds. Donut lasts 35 seconds.
-TikTok Universe resets population and plays a six-second destruction scene.
+Galaxy launches a rocket and fades through white to Luna Base. The default 300 seconds begin on landing. Donut lasts 35 seconds.
+TikTok Universe resets population and plays a six-second destruction scene. The launch and explosion include bright flashes.
 Rain becomes snow in Frostpine. Save mappings to change names and effects.
 Timed effects use seconds. Boost uses the reported gift count.
 Settings are stored in this edition’s own profile. Counters, pending boosts and entries are
@@ -95,7 +95,7 @@ No image or username is put into a model prompt.
 
 This Windows x64 build includes Kokoro-82M v1.0 ONNX quantized weights from
 https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
-and af_heart, am_adam, am_onyx and am_fenrir from kokoro-js. Speech runs
+and af_heart, af_bella, am_michael, am_puck, am_adam, am_onyx and am_fenrir from kokoro-js. Speech runs
 locally through ONNX Runtime and phonemizer. If the model fails the game
 tries an installed Windows voice.
 
@@ -103,9 +103,9 @@ OFFICER & APPLICANT VOICES
 Open this panel in Director. Preview plays even with game sound off.
 The default is Kokoro Adam at 1.35x. The pitch rises with the speed.
 Use the slider or choose 1.30x, 1.35x or 1.40x. Changes apply to the next
-officer line. Mixed rotates Michael, Heart, Puck and Bella for applicants.
-Returning names keep the same voice during a session (up to 2,000 names).
-Preview cycles the voices. You can also choose one fixed applicant voice.
+officer line. Each driver's voice follows their character.
+Female drivers use Heart or Bella, male drivers use Michael or Puck.
+Set each group separately or choose By character for automatic matching.
 Kokoro Adam is a local preset. The exact ManyGames voice is unconfirmed.
 No account, external TTS provider, or paid voice API is connected.
 The same officer reads the full reply by default. For the previous setup

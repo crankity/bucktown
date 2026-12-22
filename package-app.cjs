@@ -19,6 +19,8 @@ for (const f of [
   "style.css",
   "game.js",
   "applicants.js",
+  "events.js",
+  "effects.js",
   "gifts.json",
   "preload.cjs",
   "updates.cjs",

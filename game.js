@@ -1,5 +1,6 @@
+import { trigger, timeline } from "./events.js";
 import catalog from "./gifts.json" with { type: "json" };
-import { createCast, voices } from "./applicants.js";
+import { driverVoice, windowsVoice, drivers } from "./applicants.js";
 import {
   giftKey,
   defaults,
@@ -117,7 +118,7 @@ function climateState() {
         ? "snow"
         : "rain"
       : conditions.weather || "clear";
-  let lunar = until.Space > now;
+  let lunar = timeline(until, now).space;
   if (!lunar) {
     depth = Math.max(
       0,
@@ -186,24 +187,70 @@ function tone(freq, len = 0.16, volume = 0.05) {
   o.start();
   o.stop(audio.currentTime + len);
 }
-const applicant = $("applicants"),
-  cast = createCast();
-applicant.value = localStorage.applicantVoice || "mixed";
-applicant.onchange = () => (localStorage.applicantVoice = applicant.value);
-let sample = 0;
-$("hearApplicant").onclick = async () => {
-  if (speaking) return;
-  getAudio();
-  await say(
-    "What if every Friday was a snow day?",
-    false,
-    true,
-    applicant.value === "mixed"
-      ? voices[sample++ % voices.length]
-      : applicant.value,
-  );
-  if (!sound) $("soundStatus").textContent = "Preview finished · game muted";
-};
+const activeEffects = new Set();
+function giftAudio(effect) {
+  if (!sound) return;
+  const pattern = {
+    Space: [262, 392, 523, 784],
+    Boost: [659, 988, 1318],
+    Nuke: [132, 98, 52],
+    Donuts: [440, 554, 659, 880],
+    Party: [523, 659, 784, 1047],
+    Rain: [784, 659, 587, 392],
+  }[effect] || [690];
+  pattern.forEach((f, i) => setTimeout(() => tone(f, 0.27, 0.053), 110 * i));
+  if (effect === "Nuke" || effect === "Space") {
+    const blast = effect === "Nuke",
+      len = blast ? 2.5 : 3.8;
+    const buffer = audio.createBuffer(
+      1,
+      Math.ceil(len * audio.sampleRate),
+      audio.sampleRate,
+    );
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const src = audio.createBufferSource(),
+      filter = audio.createBiquadFilter(),
+      gain = audio.createGain(),
+      start = audio.currentTime + 0.51;
+    src.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(blast ? 1300 : 130, start);
+    filter.frequency.exponentialRampToValueAtTime(
+      blast ? 60 : 620,
+      start + len,
+    );
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(0.28, start + (blast ? 0.04 : 1.5));
+    gain.gain.exponentialRampToValueAtTime(0.001, start + len);
+    src.connect(filter).connect(gain).connect(audio.destination);
+    activeEffects.add(src);
+    src.onended = () => activeEffects.delete(src);
+    src.start(start);
+  }
+}
+const voiceAt = (serial) =>
+  driverVoice(serial, $("girls").value, $("boys").value);
+for (const [id, preview, slots] of [
+  ["girls", "hearGirls", [0, 4]],
+  ["boys", "hearBoys", [1, 2]],
+]) {
+  const select = $(id);
+  select.value = localStorage[id + "Voice"] || "auto";
+  select.onchange = () => (localStorage[id + "Voice"] = select.value);
+  let sample = 0;
+  $(preview).onclick = async () => {
+    if (speaking) return;
+    getAudio();
+    await say(
+      "What if every Friday was a snow day?",
+      false,
+      true,
+      voiceAt(slots[sample++ % 2]),
+    );
+    if (!sound) $("soundStatus").textContent = "Preview finished · game muted";
+  };
+}
 const preset = $("preset"),
   rate = $("rate"),
   verdict = $("verdict");
@@ -348,7 +395,7 @@ function prepare(line, cop = false, clip = false, speaker) {
   return speechCache.get(k);
 }
 async function say(line, cop = false, preview = false, speaker) {
-  if (!cop) speaker ??= cast(cur?.user, applicant.value);
+  if (!cop) speaker ??= voiceAt(serial);
   if (!sound && !preview) return;
   stopVoice();
   let id = voiceID;
@@ -374,7 +421,8 @@ async function say(line, cop = false, preview = false, speaker) {
       if (!buf) throw Error("No voice");
       const source = audio.createBufferSource();
       source.buffer = buf;
-      source.playbackRate.value = cop && j === 0 ? speed : 1;
+      source.playRate = cop && j === 0 ? speed : 1;
+      source.playbackRate.value = pausedDialogue ? 0 : source.playRate;
       source.connect(audio.destination);
       currentSource = source;
       $("soundStatus").textContent = j
@@ -400,7 +448,7 @@ async function say(line, cop = false, preview = false, speaker) {
         .getVoices()
         .filter((t) => t.localService && t.lang.startsWith("en"));
       if (v.length) {
-        u.voice = v[cop ? 0 : Math.max(0, voices.indexOf(speaker)) % v.length];
+        u.voice = windowsVoice(v, cop ? "am_adam" : speaker);
         u.pitch = cop ? 1.27 : 1;
         await new Promise((r) => {
           u.onend = u.onerror = r;
@@ -549,25 +597,29 @@ function gift(user, map, qty = 1, test = false) {
   let [gift, effect, duration] = map;
   const action = (reply) => {
     let msg = {
-      Space: "Moon landing!",
-      Nuke: "Town evacuated!",
+      Space: "Next stop, the Moon!",
+      Nuke:
+        "Evacuate " +
+        (timeline(until, now).space ? "Luna Base" : towns[town]) +
+        "!",
       Donuts: "Donuts for everyone!",
       Rain: "Storm incoming!",
       Party: "Party time!",
     }[effect];
+    trigger(until, effect, now, duration);
     if (effect === "Boost") msg = boost(q, credits, user, qty);
     else if (effect === "Nuke") {
       population = 0;
       evacuated = true;
-      until.Party = 0;
-      until.Nuke = now + duration;
-      until.start = now;
-    } else until[effect] = now + duration;
+    }
     giftIcon = iconFor(gift);
-    banner = shownName + " • " + (reply?.line || msg);
-    until.banner = now + 4;
-    tone(690);
-    if (effect === "Nuke") tone(74, 1.4, 0.17);
+    banner =
+      shownName +
+      " • " +
+      (["Boost", "Space", "Nuke"].includes(effect) ? msg : reply?.line || msg);
+    until.banner =
+      now + (effect === "Space" ? 4.6 : effect === "Nuke" ? duration : 4);
+    giftAudio(effect);
     log(shownName + " · " + gift + " · " + msg);
   };
   if (test || !armed || requests.length >= 6) action();
@@ -627,13 +679,22 @@ function query(e) {
 }
 const stampHold = 0.88,
   driveTime = (ok) => (ok ? 1.54 : 3.25);
+let pausedDialogue = false;
 function tick() {
+  const cinematic = until.Nuke > now || until.land > now;
+  if (cinematic !== pausedDialogue) {
+    pausedDialogue = cinematic;
+    if (currentSource)
+      currentSource.playbackRate.value = cinematic ? 0 : currentSource.playRate;
+    if (cinematic) window.speechSynthesis?.pause();
+    else window.speechSynthesis?.resume();
+  }
   if (now - round >= 120) change();
   if (now >= weather) {
     until.Rain = now + 15;
     weather = now + 135;
   }
-  if (sound && now >= beat) {
+  if (sound && !cinematic && now >= beat) {
     beat = now + 0.345;
     tone(
       [
@@ -644,7 +705,7 @@ function tick() {
       0.013,
     );
   }
-  if (now < transition || until.Nuke > now) {
+  if (now < transition || cinematic) {
     if (cur) cur.start += delta;
     return;
   }
@@ -657,7 +718,7 @@ function tick() {
   }
   if (sound && step === 2 && q[0] && !q[0].warmed) {
     q[0].warmed = true;
-    prepare(q[0].law, false, false, cast(q[0].user, applicant.value));
+    prepare(q[0].law, false, false, voiceAt(serial + 1));
   }
   if (
     step === 1 &&
@@ -677,7 +738,7 @@ function tick() {
     tone(cur.ok ? 880 : 180, 0.42, 0.12);
     if (cur.ok) {
       setClimate(climate(cur.law));
-      until.Party = now + 1.7;
+      until.Party = Math.max(until.Party || 0, now + 1.7);
     }
   } else if (step === 3 && a > cur.end + stampHold) step = 4;
   else if (step === 4 && a > cur.end + stampHold + driveTime(cur.ok)) {
@@ -709,11 +770,10 @@ function state() {
     talk: step === 2,
     count: q.length + Number(!!cur),
     queueView: step === 4 || !cur,
-    space: until.Space > now,
+    ...timeline(until, now),
     donut: until.Donuts > now,
     rain: until.Rain > now,
     party: until.Party > now,
-    blast: until.Nuke > now ? now - until.start + 0.01 : 0,
     giftIcon,
     gift: until.banner > now ? banner : "",
     remaining: Math.ceil(120 - now + round),
@@ -724,7 +784,13 @@ let shown = 0,
   lastParty = false;
 function paint(s) {
   if (feed && shown !== s.serial) {
-    for (let i = 0; i < (((s.serial - shown) % 7) + 7) % 7; i++) rotateCar();
+    for (
+      let i = 0;
+      i <
+      (((s.serial - shown) % drivers.length) + drivers.length) % drivers.length;
+      i++
+    )
+      rotateCar();
     shown = s.serial;
   }
   let c = s.cur,
@@ -783,7 +849,18 @@ function paint(s) {
   );
   put("wipe", s.space ? "Luna Base" : towns[s.town]);
   $("wipe").style.opacity = Math.min(1, Math.max(0, s.wipe));
-  $("flash").style.opacity = Math.max(0, s.blast ? 1 - s.blast * 1.7 : 0);
+  const cinema = !!(s.launch || s.blast);
+  document.querySelector("main").classList.toggle("cinema", cinema);
+  const curtain = s.blast
+    ? Math.max(0, 1 - Math.abs(s.blast - 5.76) / 0.238)
+    : 0;
+  $("flash").style.background = curtain ? "#211a31" : "white";
+  $("flash").style.opacity = Math.max(
+    s.wash || 0,
+    curtain,
+    s.blast ? Math.max(0, 1 - Math.abs(s.blast - 1.12) / 0.36) : 0,
+  );
+  if (cinema) $("wipe").style.opacity = 0;
   if (lastParty && !s.party)
     document.querySelectorAll(".confetti").forEach((d) => d.remove());
   if (s.party && !lastParty)
@@ -956,6 +1033,7 @@ $("store").onclick = () => {
 $("next").onclick = change;
 $("rain").onclick = () => (until.Rain = now + 25);
 $("reset").onclick = () => {
+  for (const src of activeEffects) src.stop();
   until = {};
   resetClimate();
 };
@@ -978,6 +1056,7 @@ $("audio").onclick = () => {
   sound = !sound;
   if (!sound) {
     stopVoice();
+    for (const src of activeEffects) src.stop();
     $("soundStatus").textContent = "Muted";
   } else if (cur && step <= 2) say(step === 1 ? cur.law : cur.line, step === 2);
   $("audio").textContent = sound ? "Mute" : "Enable sound";

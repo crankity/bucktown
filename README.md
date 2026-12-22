@@ -6,9 +6,11 @@ An editable Windows x64 livestream game. The Game window is the vertical broadca
 
 In the desktop Director, open **Game updates** and choose **Check for updates**. Download a newer stable version when available. **Install & restart** closes the game and Director, so finish streaming first. Updates come from [GitHub Releases](https://github.com/crankity/inthistown/releases). The portable copy switches to the installed Windows edition on its first update. Use the installed shortcut from then on. Both desktop editions share settings. The source editor links to releases and keeps local edits in place.
 
-**Officer & applicant voices** keeps Adam at 1.35× for new profiles. Mixed assigns Michael, Heart, Puck and Bella to new viewers in turn, remembering up to 2,000 names in memory. Use Preview to hear the rotation or select one fixed voice. The game never infers gender from a name.
+**Officer & applicant voices** keeps Adam at 1.35× for new profiles. Each car has a character voice. The female drivers use Heart and Bella. The male drivers use Michael and Puck. Change the two lists independently or leave them on **By character**. Voice selection follows the actual car even when the queue changes.
 
 Click a gift picture to search the 22 preset gifts or add a custom name. The game uses TikTok LIVE artwork in the picker and event banner. Custom names without artwork stay text-only. Donut and Doughnut both match the same gift.
+
+Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe event evacuates the town, clears the population and shows the impact, shock waves and crater before the street returns. Both sequences pause the current application. Rose, Donut, Umbrella and Confetti have their own visual effects. **Clear effects** returns to the regular scene.
 
 ## Officer dialogue
 
@@ -33,6 +35,7 @@ The editable edition uses port 48932 and its own Gatehouse Editor profile. The p
 | Change | File |
 | --- | --- |
 | Towns, vehicles, pedestrians, lights, camera | world.js |
+| Character voices and gift sequences | applicants.js, effects.js, events.js |
 | Demo questions, exit lengths, gift picker, queue, timer | game.js |
 | Local verdicts, chat parser, weather phrases, default gifts | rules.js |
 | Director and game overlays | index.html, style.css |

@@ -151,6 +151,24 @@ export function boost(q, credits, user, n = 1) {
 // Specific situations first. Never match fragments such as "rain" inside "train".
 const situations = [
   [
+    /\b(dogs?|cats?)\b.*\b(read|reading)\b/i,
+    "Library Assistant",
+    "I'll get them library cards. Think they can sign with a paw print?",
+    "The library still charges for chewed pages. Who's paying that bill?",
+  ],
+  [
+    /\b(dogs?|cats?)\b.*\b(soccer|football)\b/i,
+    "Team Captain",
+    "They can play, but carrying the ball in your mouth is a foul.",
+    "Last time they ran off with the ball before halftime.",
+  ],
+  [
+    /\b(dogs?|cats?)\b.*\b(pool|swimming)\b/i,
+    "Lifeguard",
+    "I'll set aside a swim hour and put towels by the pool.",
+    "We just got the fur out of the pool filter.",
+  ],
+  [
     /\bpark\b.*\b(myself|mine|my own)\b/i,
     "Park Ranger",
     "You can book the park for an hour before it opens.",
@@ -288,12 +306,7 @@ const situations = [
     "I'll make sure the streetlights stay on.",
     "I can't keep working the night shift forever.",
   ],
-  [
-    /\b(dogs?|cats?|pets?)\b/i,
-    "Animal Warden",
-    "I'll put a water bowl by the gate.",
-    "Let's sort out who's cleaning up after them first.",
-  ],
+
   [
     /\b(fly|flying|wings?)\b/i,
     "Flight Instructor",
@@ -307,7 +320,74 @@ const situations = [
     "Who pays the bill when the town runs out of money?",
   ],
 ];
+// Prefer the action and both sides of a transformation over a lone topic word.
+function transformation(law) {
+  const action =
+    /\b([a-z]{2,18})\s+(?:(?:are|is|can|will|must|all|be|gets?|become|to)\s+)*(?:(?:turn|transform|chang|morph)(?:s|ed|ing|es|e)?\s+(?:into|to)|becomes?)\s+(?:(?:a|an|the)\s+)?([a-z]{2,18})\b/i;
+  const match = law.match(action);
+  const swap = /\b(?:swap|switch|trade|exchange)\b/i.test(law);
+  const pair = /\bdogs?\b/i.test(law) && /\bcats?\b/i.test(law);
+  if (
+    pair &&
+    (swap ||
+      (match &&
+        /^(dogs?|cats?)$/i.test(match[1]) &&
+        /^(dogs?|cats?)$/i.test(match[2]))) &&
+    !/\b(?:not|never|don't)\b/i.test(law)
+  ) {
+    const both = swap || /dogs?.+cats?.+dogs?|cats?.+dogs?.+cats?/i.test(law);
+    if (both)
+      return [
+        "Pet Exchange Clerk",
+        "The dogs get nine lives and the cats get to play fetch. Deal!",
+        "How do I explain to my cat why she’s barking at the mailman?",
+      ];
+    return /dog/i.test(match[1])
+      ? [
+          "Cat Wrangler",
+          "My dog’s going to love climbing trees as a cat.",
+          "My dog just learned to sit. A cat won’t listen to me.",
+        ]
+      : [
+          "Dog Walker",
+          "I've always wanted to take my cat for a walk. A dog makes that easier.",
+          "My cat sleeps on my pillow. Where would a big dog fit?",
+        ];
+  }
+  if (!match || /\b(not|never|don't)\b/i.test(law)) return;
+  const a = match[1].toLowerCase(),
+    b = match[2].toLowerCase();
+  if (
+    [
+      "we",
+      "it",
+      "can",
+      "will",
+      "all",
+      "you",
+      "they",
+      "them",
+      "and",
+      "that",
+    ].includes(a) ||
+    a === b
+  )
+    return;
+  return [
+    "Transformation Clerk",
+    "Let's try turning " + a + " into " + b + " for one afternoon.",
+    "If we turn " + a + " into " + b + ", how do we change them back?",
+  ];
+}
 export function ideas(law) {
+  const change = transformation(law);
+  if (change)
+    return {
+      allow: change[1],
+      refuse: change[2],
+      job: change[0],
+      specific: true,
+    };
   const hit = situations.find(([pattern]) => pattern.test(law));
   if (hit)
     return {
@@ -321,6 +401,8 @@ export function ideas(law) {
 }
 export function local(law, id, random = Math.random) {
   const ok = random() < 0.55;
+  const transform = transformation(law);
+  if (transform) return { ok, job: transform[0], line: transform[ok ? 1 : 2] };
   const hit = situations.find(([pattern]) => pattern.test(law));
   if (hit) return { ok, job: hit[1], line: hit[ok ? 2 : 3] };
   const lines = ok

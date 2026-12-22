@@ -1,3 +1,5 @@
+import { drivers } from "./applicants.js";
+import { createEffects } from "./effects.js";
 import * as T from "./three.module.min.js";
 import { RoundedBoxGeometry } from "./rounded.js";
 const scene = new T.Scene(),
@@ -854,7 +856,7 @@ function car(i) {
   driver.a.scale.setScalar(0.88);
   cars.push({ root, driver, body, buggy: rover(root, i) });
 }
-for (let i = 0; i < 7; i++) car(i);
+for (const driver of drivers) car(driver.style);
 const station = group(scene, 1.61, 0, -0.06),
   booth = group(station),
   boothBase = booth,
@@ -956,7 +958,7 @@ let cop = person(station, 0, true);
 cop.a.position.set(0, 0.74, 0.358);
 cop.a.scale.setScalar(0.9);
 let pole = group(scene, 0.415, 0.545, 1.68);
-box(scene, gold, 0.415, 0.36, 1.68, 0.26, 0.72, 0.275, 0.04);
+const gatePost = box(scene, gold, 0.415, 0.36, 1.68, 0.26, 0.72, 0.275, 0.04);
 for (let i = 0; i < 10; i++)
   box(pole, i % 2 ? milk : red, -0.136 - i * 0.271, 0, 0, 0.272, 0.144, 0.14);
 batch(pole);
@@ -1290,47 +1292,164 @@ for (let i = 0; i < 4; i++) {
         light(l, 0, 2.9, 0, 0xffdd81, 0.246);
         cone(l, ink, 0, 3.22, 0, 0.34, 0.34);
       }
-    let b = group(city, -1.15, 0, -31);
-    box(b, 0xed9661, 0, 3.95, 0, 5.3, 7.9, 4);
-    for (let s of [-1, 1]) box(b, milk, s * 2.44, 4, 2, 0.42, 8, 0.48);
-    for (let y of [3.38, 7.6]) box(b, milk, 0, y, 0, 5.96, 0.41, 4.55);
-    cone(b, red, 0, 9.28, 0, 4.59, 3.34, 4).rotation.y = PI / 4;
-    cyl(b, ink, 0, 11.51, 0, 0.082, 1.55);
-    box(b, gold, 0.69, 12, 0, 1.37, 0.79, 0.1);
+    // Bellwick station spans the avenue. The road continues through a vaulted arch.
+    const stone = 0xffedc6,
+      brick = 0xd75e43,
+      roof = 0x106678,
+      deep = 0x113756;
+    const hall = group(city, -3.11, 0, -30);
+    box(city, 0x575b74, -3.11, -0.125, -40, 9.18, 0.23, 17);
+    for (let j = -5; j <= 5; j++) {
+      orb(
+        city,
+        j % 2 ? 0x56a477 : 0x80b76e,
+        j * 5.2,
+        -1,
+        -48 - 2 * cos(j),
+        8,
+        8 + 2 * cos(3 * j),
+        7,
+      );
+    }
+    for (let side of [-1, 1]) {
+      const pier = group(hall, side * 5.38, 0, 0);
+      box(pier, brick, 0, 3, 0, 3.72, 6, 4, 0.1);
+      for (const y of [0.42, 2.97, 5.99])
+        box(pier, stone, 0, y, 0, 3.98, 0.29, 4.25, 0.06);
+      for (let j = -1; j <= 1; j++) {
+        box(pier, stone, j * 1.05, 4.51, 2.06, 0.829, 1.73, 0.14, 0.069);
+        box(pier, deep, j * 1.05, 4.51, 2.14, 0.621, 1.44, 0.1, 0.04);
+        box(pier, gold, j * 1.05, 4.85, 2.203, 0.423, 0.501, 0.05);
+        box(pier, stone, j * 1.05, 4.42, 2.213, 0.624, 0.065, 0.05);
+        box(pier, stone, j * 1.05, 4.48, 2.22, 0.054, 1.432, 0.04);
+      }
+      for (let k = 0; k < 3; k++)
+        box(
+          pier,
+          roof,
+          0,
+          6.26 + k * 0.243,
+          0,
+          4.18 - 0.52 * k,
+          0.27,
+          4.51 - 0.51 * k,
+          0.079,
+        );
+      const spire = group(hall, side * 6.73, 0, 1.17);
+      cyl(spire, 0xffba69, 0, 3.64, 0, 0.916, 7.26);
+      for (let y of [1, 5.99, 7.22]) cyl(spire, stone, 0, y, 0, 1.024, 0.267);
+      cone(spire, roof, 0, 8.56, 0, 1.277, 2.54, 10);
+      orb(spire, gold, 0, 9.86, 0, 0.162);
+      for (let y = 1.6; y < 6; y += 1.57)
+        box(spire, deep, 0, y, 0.91, 0.227, 0.735, 0.059);
+      for (let j = 0; j < 3; j++)
+        pine(city, -3.11 + side * (4.86 + j * 0.97), -34 - j * 1.81, 5 + j);
+    }
+    // Radial voussoirs join the stone feet at sidewalk height.
+    for (let j = 0; j < 19; j++) {
+      const a = ((j + 0.5) * PI) / 19;
+      const piece = box(
+        hall,
+        j === 9 ? gold : j % 2 ? stone : 0xffcf97,
+        3.824 * cos(a),
+        1.371 + 3.824 * sin(a),
+        0,
+        0.734,
+        j === 9 ? 0.95 : 0.67,
+        4.45,
+        0.04,
+      );
+      piece.rotation.z = a - PI / 2;
+    }
+    for (let side of [-1, 1])
+      box(hall, stone, side * 3.83, 0.697, 0, 0.686, 1.417, 4.45, 0.04);
+    box(hall, brick, 0, 5.917, 0, 7.562, 1.576, 4.04);
+    box(hall, stone, 0, 6.637, 0, 8.163, 0.239, 4.367, 0.08);
+    sign(
+      hall,
+      "B E L L W I C K",
+      0,
+      5.974,
+      2.171,
+      5.571,
+      0.829,
+      "#0b4659",
+      "#fff2bd",
+    );
+    for (let side of [-1, 1]) {
+      for (let j = 0; j < 4; j++)
+        box(
+          hall,
+          roof,
+          side * 2.564,
+          6.843 + j * 0.202,
+          0,
+          2.726,
+          0.226,
+          4.497 - j * 0.614,
+          0.054,
+        );
+      for (let j = 0; j < 4; j++)
+        orb(hall, 0xffce53, side * (3.127 + 0.967 * j), 5.917, 2.252, 0.104);
+    }
+    const tower = group(hall, 0, 0, 0.238);
+    box(tower, brick, 0, 8.14, 0, 3.355, 3.14, 3.14, 0.089);
+    for (let side of [-1, 1])
+      box(tower, stone, side * 1.556, 8.14, 1.583, 0.264, 3.103, 0.321, 0.035);
     for (let j = 0; j < 3; j++)
       cyl(
-        b,
-        [ink, gold, milk][j],
+        tower,
+        [deep, gold, stone][j],
         0,
-        5.53,
-        2.1 + j * 0.13,
-        1.85 - j * 0.16,
-        0.18,
+        8.137,
+        1.774 + j * 0.105,
+        1.348 - j * 0.098,
+        0.135,
       ).rotation.x = PI / 2;
-    for (let j = 0; j < 12; j++)
-      orb(
-        b,
-        ink,
-        1.32 * sin((j * PI) / 6),
-        5.53 + 1.32 * cos((j * PI) / 6),
-        2.56,
-        0.076,
-      );
-    for (let a of [-0.9, 1.14])
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6;
       box(
-        b,
-        ink,
-        0.56 * sin(a),
-        5.53 + 0.56 * cos(a),
-        2.57,
-        0.15,
-        1.24,
-        0.092,
+        tower,
+        deep,
+        0.981 * sin(a),
+        8.137 + 0.981 * cos(a),
+        2.074,
+        0.074,
+        j % 3 ? 0.147 : 0.24,
+        0.052,
       ).rotation.z = -a;
-    balloon(city, -5.72, 6.29, -21, 0xff346c);
-    balloon(city, 5.23, 7.25, -29, 0x1665dd);
+    }
+    for (const a of [-0.974, 1.041])
+      box(
+        tower,
+        deep,
+        0.428 * sin(a),
+        8.137 + 0.428 * cos(a),
+        2.104,
+        0.097,
+        0.905,
+        0.055,
+      ).rotation.z = -a;
+    orb(tower, gold, 0, 8.137, 2.165, 0.127);
+    box(tower, stone, 0, 9.747, 0, 3.883, 0.282, 3.853, 0.05);
+    for (let j = 0; j < 3; j++)
+      cone(
+        tower,
+        j === 1 ? 0x0b5169 : roof,
+        0,
+        10.95 + j * 0.455,
+        0,
+        3.036 - j * 0.715,
+        2.361 - j * 0.371,
+        4,
+      ).rotation.y = PI / 4;
+    cyl(tower, gold, 0, 13.048, 0, 0.069, 1.39);
+    box(tower, red, 0.635, 13.379, 0, 1.29, 0.644, 0.096);
+    orb(tower, gold, 0, 13.788, 0, 0.126);
+    balloon(city, -6.69, 6.86, -17, 0xff436c);
+    balloon(city, 4.72, 7.629, -24, 0x187de4);
     for (let j = -10; j <= 10; j++) {
-      let y = 3.16 + 0.011 * j * j;
+      let y = 3.52 + 0.013 * j * j;
       box(city, ink, j * 0.57, y, -14, 0.61, 0.04, 0.04).rotation.z = j * 0.039;
       cone(
         city,
@@ -1837,18 +1956,7 @@ let drops = Array.from({ length: 720 }, () => [
   Math.random() * 13,
   Math.random() * 23 - 17,
 ]);
-const blast = group(scene);
-for (let j = 0; j < 14; j++)
-  orb(
-    blast,
-    j % 2 ? 0xff6a1a : gold,
-    2 * cos(j * 2),
-    4 + (j % 3),
-    -7 + sin(j * 2) * 2,
-    1.76,
-  );
-cyl(blast, 0xffc12b, 0, 2, -7, 1.31, 5);
-batch(blast);
+
 const fog = new T.Fog(0x6ccafa, 12, 48);
 scene.fog = fog;
 scene.background = fog.color;
@@ -1877,6 +1985,21 @@ const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const celestial = orb(scene, 0xffffff, -7, 6, -27, 1.38);
 celestial.material = new T.MeshBasicMaterial({ color: 0xffed93, fog: false });
 let lastSky = "";
+const effects = createEffects({
+  T,
+  scene,
+  cam,
+  render,
+  group,
+  box,
+  orb,
+  mesh,
+  cyl,
+  cone,
+  ring,
+  sign,
+  batch,
+});
 export function rotateCar() {
   cars.push(cars.shift());
 }
@@ -1885,12 +2008,15 @@ function blink(t, seed) {
   return 0.09 + 0.91 * smooth(Math.abs(phase - 0.088) / 0.083);
 }
 export function draw(s, dt) {
+  if (s.launch) {
+    effects.launch(s.launch);
+    return;
+  }
   clock += dt;
   let t = s.elapsed ?? clock,
     idx = s.space ? 3 : s.town;
   blocks.forEach((b, i) => {
-    b.visible = i === idx;
-    b.scale.y = s.blast ? Math.max(0.028, 1 - s.blast * 0.63) : 1;
+    b.visible = i === idx && !(s.blast >= 1.12 && s.blast < 5.76);
   });
   floaters.forEach(
     ([o, y], i) => (o.position.y = y + 0.16 * sin(t * 0.84 + i)),
@@ -1926,6 +2052,13 @@ export function draw(s, dt) {
     top.lerp(gray, 0.74);
     bottom.lerp(gray, 0.74);
   }
+  const burn = s.blast
+    ? smooth((s.blast - 0.6) / 0.82) * (1 - smooth((s.blast - 5.51) / 0.49))
+    : 0;
+  if (burn) {
+    top.lerp(new T.Color(0x241936), burn);
+    bottom.lerp(new T.Color(0xff7331), burn);
+  }
   let key = top.getHexString() + bottom.getHexString();
   if (key !== lastSky) {
     let g = skyContext.createLinearGradient(0, 0, 0, 197);
@@ -1937,9 +2070,9 @@ export function draw(s, dt) {
     lastSky = key;
   }
   fog.color.copy(bottom);
-  fog.near = s.space ? 33 : 15;
-  fog.far = s.space ? 88 : 68;
-  celestial.visible = !s.space && !snow && !rainy && idx !== 0;
+  fog.near = s.space ? 33 : idx === 0 ? 27 : 15;
+  fog.far = s.space ? 88 : idx === 0 ? 88 : 68;
+  celestial.visible = !s.blast && !s.space && !snow && !rainy && idx !== 0;
   celestial.material.color.set(night > 0.5 ? 0xf6fbff : 0xffed93);
   celestial.position.set(-5.39, 5.55 + Math.abs(day) * 2.28, -26);
   stars.visible = night > 0.6 && !snow && !rainy;
@@ -1971,7 +2104,7 @@ export function draw(s, dt) {
   donuts.forEach((o) => (o.visible = s.donut));
   boothSkins.forEach((b, i) => (b.visible = i === idx));
   boothBase.visible = idx === 0;
-  rain.visible = snow || rainy;
+  rain.visible = (snow || rainy) && !s.blast;
   if (rain.visible) {
     let mat = new T.Matrix4();
     drops.forEach(([x, y, z], i) =>
@@ -1988,9 +2121,6 @@ export function draw(s, dt) {
     );
     rain.instanceMatrix.needsUpdate = true;
   }
-  blast.visible = s.blast > 0;
-  blast.scale.setScalar(Math.min(0.92, s.blast * 1.4));
-  blast.position.z = -7 * (1 - blast.scale.z);
   walkers.forEach(({ a, head, legs }, i) => {
     a.visible =
       !s.blast && i < (s.evacuated ? s.population : s.population + 15);
@@ -2018,7 +2148,7 @@ export function draw(s, dt) {
     run = clamp((f - 0.54) / 0.46),
     gone = 20 * run ** 1.32;
   cars.forEach(({ root, driver, body, buggy }, i) => {
-    root.visible = i < s.count;
+    root.visible = i < s.count && !(s.blast >= 1.12 && s.blast < 5.76);
     body.visible = !s.space;
     buggy.visible = s.space;
     let z = -i * 3.32 + (i > 0 ? 3.32 * smooth((f - 0.38) / 0.62) : 0),
@@ -2053,5 +2183,10 @@ export function draw(s, dt) {
     10.97 + follow * 2.46 - follow * gone * 0.51,
   );
   cam.lookAt(-0.04 - shift, 1.59, -0.29 - pan * 1.4 - follow * gone * 0.82);
+  gatePost.visible =
+    station.visible =
+    pole.visible =
+      !(s.blast >= 1.12 && s.blast < 5.76);
+  effects.draw(s, t);
   render.render(scene, cam);
 }

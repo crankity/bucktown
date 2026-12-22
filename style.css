@@ -532,3 +532,19 @@ button:disabled {
 #version {
   color: #fff;
 }
+.cinema #card,
+.cinema #speech,
+.cinema #who,
+.cinema footer,
+.cinema .confetti {
+  visibility: hidden;
+}
+.cinema #gift {
+  top: auto;
+  bottom: 6%;
+  font-size: 3.55cqw;
+  box-shadow: 0 0.6cqw 0 #29135280;
+}
+#flash {
+  z-index: 8;
+}

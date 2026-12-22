@@ -1,23 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { createCast, voices } from "../applicants.js";
+import { drivers, driverVoice } from "../applicants.js";
 import { defaults, parse } from "../rules.js";
 import catalog from "../gifts.json" with { type: "json" };
 import api from "../updates.cjs";
 import { readFileSync } from "node:fs";
 import yaml from "js-yaml";
 
-test("mixed cast rotates, preserves a returning voice and allows a fixed choice", () => {
-  const cast = createCast();
-  assert.deepEqual(
-    ["Sam", "Pat", "Lee", "Jo"].map((n) => cast(n, "mixed")),
-    voices,
-  );
-  assert.equal(cast(" SAM ", "mixed"), "am_michael");
-  assert.equal(cast("Sam", "af_bella"), "af_bella");
-  assert.equal(cast("Pat", "mixed"), "af_heart");
-  assert.equal(cast("Another", "mixed"), voices[0]);
+test("voice and car rotation stay aligned through prewarming, wrap and overrides", () => {
+  assert.equal(drivers.length, 7);
+  for (let i = 0; i < 21; i++) {
+    const female = [0, 4, 6].includes(i % 7);
+    assert.equal(driverVoice(i).startsWith("af_"), female);
+    assert.equal(
+      driverVoice(i, "af_bella", "am_puck"),
+      female ? "af_bella" : "am_puck",
+    );
+    assert.equal(driverVoice(i, "am_puck", "af_bella"), driverVoice(i));
+  }
 });
 
 test("TikTok catalog covers all presets and both spellings still work", () => {

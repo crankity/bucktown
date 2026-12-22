@@ -74,17 +74,23 @@
         Runs locally. The Adam preset is from Kokoro. Applicant voices stay at
         normal speed.
       </p>
-      <label for="applicants">Applicant voices</label>
+      <label for="girls">Female drivers</label>
       <div class="row">
-        <select id="applicants">
-          <option value="mixed">Mixed · four voices</option>
-          <option value="am_michael">Michael</option>
-          <option value="am_puck">Puck</option>
+        <select id="girls">
+          <option value="auto">By character · Heart / Bella</option>
           <option value="af_heart">Heart</option>
           <option value="af_bella">Bella</option></select
-        ><button id="hearApplicant">Preview</button>
+        ><button id="hearGirls">Preview</button>
       </div>
-      <p>Each viewer keeps their voice during the session.</p>
+      <label for="boys">Male drivers</label>
+      <div class="row">
+        <select id="boys">
+          <option value="auto">By character · Michael / Puck</option>
+          <option value="am_michael">Michael</option>
+          <option value="am_puck">Puck</option></select
+        ><button id="hearBoys">Preview</button>
+      </div>
+      <p>Voices follow the driver at the gate, including on the Moon.</p>
       <label for="verdict">Verdict audio</label>
       <select id="verdict">
         <option value="synth">Same officer for the whole reply</option>

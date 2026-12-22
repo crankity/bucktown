@@ -119,6 +119,8 @@ const files = [
   "font.woff2",
   "game.js",
   "applicants.js",
+  "events.js",
+  "effects.js",
   "gifts.json",
   ...require("./gifts.json").map(({ id }) => "icons/" + id + ".webp"),
   "world.js",
