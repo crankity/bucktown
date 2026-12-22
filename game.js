@@ -1139,14 +1139,35 @@ function stopLocal() {
   api("local");
   $("localInfo").textContent = "Local AI off · scripted replies";
 }
-async function findModels() {
+let downloadController;
+function modelChoice() {
+  const opt = $("model").selectedOptions[0];
+  const missing = !!opt?.dataset.download;
+  $("pullModel").hidden = !missing;
+  $("pullStatus").hidden = true;
+  $("localArm").disabled = !armed && (!opt || missing);
+  if (missing) $("pullModel").textContent = "Download " + opt.value;
+  return missing;
+}
+async function findModels(preferred) {
   $("localInfo").textContent = "Looking for Ollama…";
   const r = await api("models"),
     list = r.models || [];
   $("model").replaceChildren(...list.map((name) => new Option(name, name)));
-  if (list.includes(localStorage.localModel))
+  const group = document.createElement("optgroup");
+  group.label = "Available to download";
+  for (const name of r.catalog || []) {
+    if (list.includes(name)) continue;
+    const opt = new Option(name, name);
+    opt.dataset.download = "1";
+    group.append(opt);
+  }
+  if (group.children.length) $("model").append(group);
+  if (list.includes(preferred)) $("model").value = preferred;
+  else if (list.includes(localStorage.localModel))
     $("model").value = localStorage.localModel;
-  $("model").disabled = $("localArm").disabled = !list.length;
+  $("model").disabled = !$("model").options.length;
+  modelChoice();
   if (armed && list.includes(localStorage.localModel)) {
     $("localInfo").textContent = "Local AI active · " + localStorage.localModel;
     return;
@@ -1155,9 +1176,81 @@ async function findModels() {
     r.error ||
     (list.length
       ? "Pick a model, then enable. Runs on this PC with no account."
-      : "Ollama is running but has no models. In a terminal run: ollama pull qwen3.5:4b");
+      : "Choose a model and click Download.");
 }
-$("findModels").onclick = findModels;
+$("findModels").onclick = () => findModels();
+$("pullModel").onclick = async () => {
+  if (downloadController) {
+    downloadController.abort();
+    return;
+  }
+  const model = $("model").value,
+    status = $("pullStatus");
+  const controller = (downloadController = new AbortController());
+  $("model").disabled =
+    $("findModels").disabled =
+    $("localArm").disabled =
+      true;
+  $("pullModel").textContent = "Cancel download";
+  status.hidden = false;
+  status.textContent = "Starting download…";
+  let done = false;
+  try {
+    const response = await fetch("/pull", {
+      method: "POST",
+      headers: { "X-Bucktown": "1" },
+      body: JSON.stringify({ model }),
+      signal: controller.signal,
+    });
+    const reader = response.body
+      .pipeThrough(new TextDecoderStream())
+      .getReader();
+    let buffer = "";
+    while (true) {
+      const part = await reader.read();
+      buffer += part.value || "";
+      const lines = buffer.split("\n");
+      buffer = part.done ? "" : lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const info = JSON.parse(line);
+        if (info.error) throw Error(info.error);
+        if (info.status === "success") done = true;
+        status.textContent = info.total
+          ? "Downloading " +
+            model +
+            " · " +
+            Math.floor((100 * (info.completed || 0)) / info.total) +
+            "%"
+          : info.status;
+      }
+      if (part.done) break;
+    }
+    if (!done) throw Error("Download interrupted. Try again.");
+  } catch (e) {
+    status.textContent = controller.signal.aborted
+      ? "Download cancelled."
+      : e.message;
+    controller.abort();
+  } finally {
+    downloadController = null;
+    $("model").disabled = $("findModels").disabled = false;
+    $("localArm").disabled = !armed;
+    $("pullModel").textContent = "Download " + model;
+  }
+  if (done) {
+    await findModels(model);
+    if (
+      $("model").value === model &&
+      !$("model").selectedOptions[0].dataset.download
+    ) {
+      if (armed) await enableLocal();
+      else
+        $("localInfo").textContent =
+          model + " downloaded. Click Enable local AI.";
+    }
+  }
+};
 $("getOllama").onclick = async () => {
   const r = await api("getollama");
   if (r.error) $("localInfo").textContent = r.error;
@@ -1166,10 +1259,16 @@ async function enableLocal() {
   const model = $("model").value;
   loadingOfficer = true;
   localStorage.localModel = model;
-  $("localArm").disabled = $("model").disabled = true;
+  $("findModels").disabled =
+    $("localArm").disabled =
+    $("model").disabled =
+      true;
   $("localInfo").textContent = "Loading " + model + "…";
   const r = await api("local", { model });
-  $("localArm").disabled = $("model").disabled = false;
+  $("findModels").disabled =
+    $("localArm").disabled =
+    $("model").disabled =
+      false;
   loadingOfficer = false;
   if (r.ready) localStorage.officerAI = "on";
   setAI(!!r.ready);
@@ -1181,10 +1280,11 @@ $("localArm").onclick = () => {
     localStorage.officerAI = "off";
     setAI(false);
     stopLocal();
+    modelChoice();
   } else enableLocal();
 };
 $("model").onchange = () => {
-  if (armed) enableLocal();
+  if (!modelChoice() && armed) enableLocal();
 };
 if (!feed)
   findModels()
@@ -1192,7 +1292,9 @@ if (!feed)
       const selected = localStorage.localModel || "qwen3.5:4b";
       if (
         localStorage.officerAI !== "off" &&
-        [...$("model").options].some((o) => o.value === selected)
+        [...$("model").options].some(
+          (o) => !o.dataset.download && o.value === selected,
+        )
       ) {
         $("model").value = selected;
         return enableLocal();

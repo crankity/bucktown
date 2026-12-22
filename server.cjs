@@ -59,6 +59,47 @@ function run(c) {
 }
 // Local models through Ollama. Viewer text never leaves this PC.
 const ollama = "http://127.0.0.1:11434/api/";
+const catalog = ["qwen3.5:4b", "qwen3.5:2b", "qwen3.5:0.8b", "qwen3.5:9b"];
+let pulling = false;
+async function pullModel(model, res) {
+  if (!catalog.includes(model)) throw Error("Choose a listed model");
+  if (pulling) throw Error("A model download is already running");
+  pulling = true;
+  const controller = new AbortController();
+  res.once("close", () => controller.abort());
+  try {
+    const response = await fetch(ollama + "pull", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, stream: true }),
+      signal: controller.signal,
+    });
+    if (!response.ok)
+      throw Error((await response.json()).error || "Ollama download failed");
+    res.setHeader("Content-Type", "application/x-ndjson");
+    for await (const chunk of response.body) {
+      if (!res.write(chunk))
+        await require("node:events").once(res, "drain", {
+          signal: controller.signal,
+        });
+    }
+    res.end();
+  } catch (e) {
+    if (!res.destroyed)
+      res.end(
+        "\n" +
+          JSON.stringify({
+            error:
+              e.message === "fetch failed"
+                ? "Start Ollama and try again."
+                : e.message,
+          }) +
+          "\n",
+      );
+  } finally {
+    pulling = false;
+  }
+}
 let localModel = "";
 async function callOllama(route, body, ms) {
   let res;
@@ -195,7 +236,8 @@ const server = http.createServer(async (req, res) => {
           d.kind === "gift" ? undefined : ideas(String(d.law).slice(0, 100)),
       });
     }
-    if (key === "models") out = { models: await listModels() };
+    if (key === "models") out = { models: await listModels(), catalog };
+    if (key === "pull") return await pullModel(d.model, res);
     if (key === "local") out = await useLocal(d.model);
     if (key === "getollama") {
       const link = "https://ollama.com/download";

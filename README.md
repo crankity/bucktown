@@ -14,7 +14,7 @@ Galaxy shows a 4.6-second launch before the Moon timer starts. The Universe even
 
 ## Officer dialogue
 
-Director starts your previously selected local model or an installed `qwen3.5:4b` automatically. Click **Disable local AI** to keep the script active across launches. To select another model use **Local AI (Ollama)**. We tested with `qwen3.5:4b`. Officer Pip listens to each applicant at the gate of a make-believe town, votes on admission based on their actual message and checks the wording against that decision. Recent replies are compared locally to avoid repeats. The control panel reports when a slow, unclear or filtered answer falls back to the script. Only the game applies gifts and announces the final verdict. The scripted mode also works without Ollama.
+Director starts your previously selected local model or an installed `qwen3.5:4b` automatically. Click **Disable local AI** to keep the script active across launches. With Ollama running, open **Local AI (Ollama)**, choose a model under **Available to download**, then click **Download**. Downloads can take several gigabytes. You can cancel or retry. If AI is already running, it switches after the download completes. Otherwise click **Enable local AI**. We tested with `qwen3.5:4b`. Officer Pip listens to each applicant at the gate of a make-believe town, votes on admission based on their actual message and checks the wording against that decision. Recent replies are compared locally to avoid repeats. The control panel reports when a slow, unclear or filtered answer falls back to the script. Only the game applies gifts and announces the final verdict. The scripted mode also works without Ollama.
 
 ## Run the source
 
