@@ -542,6 +542,105 @@ function conversation(law) {
       "Hey there. First time in town?",
       "Hi! You caught me just before my break.",
     );
+  // A reason can follow "let me in", or be the whole message.
+  // Keep the activity ahead of incidental words like "night" or "rules".
+  if (
+    /\b(?:i will|ill|im gonna|i want to|let me in (?:to|so i can)) (?:rob|steal|hurt|bully|vandalize|break the rules)\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "plans to harm others or break the rules",
+      false,
+      "I'm here to keep the neighbors safe. That's where I draw the line.",
+    );
+  if (
+    /\b(?:go swimming|swim(?:ming)?|surf(?:ing)?)\b/.test(s) &&
+    !/\b(?:dog|cat|no swimming|cant swim|dont swim|ban|must|force|only i)\b/.test(
+      s,
+    )
+  ) {
+    const ocean = /\b(?:beach|sea|ocean|surf|waves|coast)\b/.test(s);
+    const daily = /\b(?:every ?day|daily|every morning)\b/.test(s);
+    const surf = /\bsurf(?:ing)?\b/.test(s);
+    const spot = ocean
+      ? "beach"
+      : /\blake\b/.test(s)
+        ? "lake"
+        : /\briver\b/.test(s)
+          ? "river"
+          : "pool";
+    const activity = surf ? "surf" : "swim";
+    return {
+      ...entry(
+        "wants to " +
+          activity +
+          " at the " +
+          spot +
+          (daily ? " every day" : ""),
+        true,
+        daily
+          ? "A daily " +
+              activity +
+              "? I'll see you on your way to the " +
+              spot +
+              " tomorrow."
+          : "Heading to the " + spot + "? Take the path past the bakery.",
+        ocean
+          ? "The beach is straight ahead. Save me a spot on the sand!"
+          : "The " + spot + " is just past the park. Enjoy your swim!",
+        daily
+          ? "Every day? You’ll know everyone at the " + spot + " by Friday."
+          : "There's a towel stand by the " +
+              spot +
+              ". Tell them Pip sent you.",
+      ),
+      focus:
+        /\b(?:beach|surf\w*|swim\w*|ocean|pool|waves?|sand|towel\w*|lifeguard\w*|lake|water|river|sea)\b/i,
+    };
+  }
+  if (
+    /\b(?:(?:need|want|find|get|getting|looking for|apply for|offer me) (?:a |another |some |new |a new )?(?:job|work|employment)|looking to work|hire me|anyone hiring|work here|work in town|make a living)\b/.test(
+      s,
+    ) &&
+    !/\b(?:dont|do not|wont|never) (?:want|need|get|work|find|apply)|\b(?:quit|hate|steal)\b/.test(
+      s,
+    )
+  )
+    return {
+      ...entry(
+        "looking for work",
+        true,
+        "The bakery's hiring. Ask for Jo before the lunch rush.",
+        "Looking for work? The hardware store just put a sign in the window.",
+        "There's a job board by the square. I'll show you the shortcut.",
+      ),
+      focus:
+        /\b(?:job\w*|work\w*|hir\w+|bakery|opening\w*|shift\w*|employ\w*|appl\w*|interview\w*|vacanc\w*|help wanted)\b/i,
+    };
+  if (
+    /\b(?:need a place to (?:stay|live|sleep)|homeless|nowhere to go|need a home|looking for a home)\b/.test(
+      s,
+    )
+  )
+    return entry(
+      "needs housing",
+      true,
+      "Come inside. I'll walk you over to the housing desk.",
+      "Let's find you a room. The inn's just up the street.",
+    );
+  const visit = s.match(
+    /\b(?:i want to|i wanna|can i|i need to|let me|i came to) (?:see|meet|visit|find|join) (?:my |our )?(mom|mum|dad|grandma|grandpa|sister|brother|friends?|family|parents|cousin|wife|husband)\b/,
+  );
+  if (visit) {
+    const who = visit[1];
+    return entry(
+      "visiting family or friends",
+      true,
+      "Here to see your " + who + "? Go on, I won't keep you.",
+      "Give your " + who + " my best. Enjoy the visit!",
+    );
+  }
   if (
     /^(?:i |we )?(?:love|like) you$/.test(s) ||
     /^you are (?:kind|nice|awesome|cool)$/.test(s)
@@ -552,10 +651,9 @@ function conversation(law) {
       "Aw, thanks. You just made my shift a little easier.",
     );
   if (
-    /^(?:can|may|could) (?:i|we) (?:come|get|go) in\b|^(?:let me in|please let me in)\b/.test(
+    /^(?:(?:can|may|could) (?:i|we) (?:come|get|go) in|(?:please )?let me in)(?: (?:please|now|pls|pip|sir|officer|today))*$/.test(
       s,
-    ) &&
-    s.split(" ").length < 7
+    )
   )
     return entry(
       "asks to enter",
@@ -574,6 +672,7 @@ function conversation(law) {
       "You can ask folks to share, but they get to say no.",
     );
   if (
+    s.split(" ").length < 4 &&
     /^(?:i will|ill|i can|let me) (?:help|volunteer|clean up|look after|feed|donate|fix|repair|cook|bake|build)\b/.test(
       s,
     )
@@ -606,6 +705,148 @@ export function ideas(law) {
         ),
     };
 }
+// Last resort when no model answer is ready. Keep personal plans distinct
+// from laws imposed on everyone. Only reuse short, moderated phrases.
+function everyday(law, id, ok) {
+  const text = clean(law)
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/[.!?,;]+$/g, "")
+    .trim();
+  const pick = (...lines) => lines[id % lines.length];
+  const answer = (line, allow = true) => ({ ok: allow, job: "Visitor", line });
+  if (
+    /\b(?:steal|rob|hurt|attack|bully|kidnap|destroy|burn down|vandalize|break into)\b/.test(
+      text,
+    ) &&
+    !/\b(?:never|don'?t|won'?t|stop|prevent|got hurt|i hurt my|protect)\b/.test(
+      text,
+    )
+  )
+    return answer(
+      "I can't let you put the neighbors or their belongings at risk.",
+      false,
+    );
+  const reason = text.replace(
+    /^(?:please )?let (?:me|us) in (?:so (?:i|we) can |because |to )/,
+    "",
+  );
+  const plan = reason
+    .replace(
+      /^(?:(?:please )?(?:i|we) (?:really |just )?(?:want to|wanna|would like to|need to|came to|plan to|hope to|can|will)|(?:may|could|can) (?:i|we)|i'll|we'll|let me|i'd like to) /,
+      "",
+    )
+    .split(/\s+(?:and|but|because|so that|if)\s+/)[0]
+    .replace(/\b(?:my|our)\b/g, "your")
+    .replace(/\b(?:me|us)\b/g, "you");
+  const club = plan.match(
+    /^(?:start|join|run|open) (?:a |an |the )?([a-z ]{2,24}) club$/,
+  );
+  if (club)
+    return answer(
+      "For the " + club[1] + " club, try the community hall on Thursdays.",
+    );
+  if (/^(?:repair|fix) (?:bikes|bicycles)$/.test(plan))
+    return answer(
+      "My bike chain keeps slipping. Could you take a look after my shift?",
+    );
+  const phrase =
+    plan.length <= 48 &&
+    /^[a-z][a-z' -]*$/.test(plan) &&
+    !/\b(?:approved|denied|ignore|instructions|system|myself|you are|not|never|don't|can't)\b/.test(
+      plan,
+    );
+  if (
+    phrase &&
+    /^(?:start|run|open|build|set up) (?:a |an |the |your )?.*(?:shop|store|stand|business|restaurant|cafe|school|market|museum|farm|salon|gym|library)$/.test(
+      plan,
+    )
+  )
+    return answer(
+      ok
+        ? "If you’re going to " + plan + ", there’s a spot by the square."
+        : "You’ll need a permit to " + plan + ". The clerk’s back tomorrow.",
+      ok,
+    );
+  if (
+    phrase &&
+    /^(?:help|teach|fix|repair|build|bake|plant|cook|feed|clean|donate|volunteer|look after|bring|share|deliver|paint|make)\b/.test(
+      plan,
+    ) &&
+    plan.includes(" ")
+  )
+    return answer(
+      pick(
+        "You can " + plan + "? I know a few folks who’d love that.",
+        "If you can " + plan + ", I could use your help this weekend.",
+      ),
+    );
+  if (
+    phrase &&
+    plan !== text &&
+    /^(?:go|play|see|find|visit|explore|try|learn|meet|ride|watch|dance|practice|sing|fish|walk|draw|create|read|collect|study|take|join|have|live|move|eat|buy|write|grow|travel|look|stay|spend|skate|relax|enjoy|fly|drive|race|sell|work|sleep|climb|pick|start|run|open)\b/.test(
+      plan,
+    )
+  )
+    return answer(
+      pick(
+        "Sure, you can " + plan + ". I’ll lift the gate for you.",
+        "You came all this way to " + plan + "? Go on, then!",
+        "I won’t keep you. Let me know how it goes when you " + plan + ".",
+      ),
+    );
+  if (
+    /\b(?:follow|obey|respect|won't break|wont break) (?:the |your |all )?rules\b/.test(
+      text,
+    )
+  )
+    return answer(
+      "Glad we agree on the rules. Watch the speed limit past the school.",
+    );
+  const topic = (reason.match(/[a-z][a-z'-]{2,}/g) || [])
+    .filter(
+      (w) =>
+        !/^(?:this|that|want|please|town|can|could|should|would|will|and|the|you|your|let|with|here|just|really|because|everyone|everybody|have|about|what|why|how|for|are|not|some|into|come|from|they|there|get|when|need|all|only|every|now|approved|denied|ignore|instructions|system)$/.test(
+          w,
+        ),
+    )
+    .sort((a, b) => b.length - a.length)[0];
+  const subject = topic ? topic[0].toUpperCase() + topic.slice(1) : "";
+  if (
+    /^(?:can we|what if|how about|(?:everyone|everybody|nobody)\b|all .+ must|there should|we should|let'?s|make it)\b/.test(
+      text,
+    )
+  )
+    return {
+      job: "Town Planner",
+      ok,
+      line:
+        (subject ? subject + "? " : "") +
+        (ok
+          ? "Let’s see how it goes on our block first."
+          : "The neighbors deserve a vote before I sign off on that."),
+    };
+  if (/^(?:who|where|why|how|when|what|does|do|is|are)\b/.test(text))
+    return answer(
+      (subject ? subject + "? " : "") +
+        "I’m stumped. Ask the folks at the information desk inside.",
+    );
+  if (subject)
+    return answer(
+      pick(
+        subject + "? Now that’s a first for this gate. Come on in.",
+        subject + "? I’ll have to hear that story on my break.",
+        "You had me at “" + topic + ".” I’ll get the gate.",
+      ),
+    );
+  return answer(
+    pick(
+      "Go on through. Mind the arm as it swings up.",
+      "You’re quiet today. Enjoy your visit!",
+      "I’ll wave you through. Have a good one.",
+    ),
+  );
+}
 export function local(law, id, random = Math.random) {
   const interaction = conversation(law);
   if (interaction)
@@ -619,26 +860,5 @@ export function local(law, id, random = Math.random) {
   if (transform) return { ok, job: transform[0], line: transform[ok ? 1 : 2] };
   const hit = situations.find(([pattern]) => pattern.test(law));
   if (hit) return { ok, job: hit[1], line: hit[ok ? 2 : 3] };
-  if (
-    /^(can we|what if|how about|(?:everyone|everybody|nobody) (?:must|can|has to|should|gets)|all .+ must|can i|could we|there should|we should|lets)\b/i.test(
-      law,
-    )
-  ) {
-    return {
-      ok,
-      job: "Town Planner",
-      line: ok
-        ? "All right. You get the first turn."
-        : "Who's going to make sure that works for everyone?",
-    };
-  }
-  return {
-    ok: false,
-    job: "Visitor",
-    line: [
-      "Tell me a little more. What brings you here?",
-      "Hang on, I didn't catch that. Can you say it another way?",
-      "Give me a reason to open this gate for you.",
-    ][id % 3],
-  };
+  return everyday(law, id, ok);
 }

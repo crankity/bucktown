@@ -156,3 +156,42 @@ test("Pip notices exclusion even when the message starts like a rule", async () 
     assert.ok(context.lines.includes(reply.line));
   }
 });
+test("Pip answers a reason even if AI asks for it again", async () => {
+  for (const [law, match] of [
+    ["Let me In so I can get a job and live", /job|work|hiring/],
+    [
+      "I want to go swimming in the ocean every day and I will. I won't break the rules",
+      /beach|swim|sand/,
+    ],
+  ]) {
+    for (const id of [116, 117, 118]) {
+      const offline = local(law, id);
+      assert.equal(offline.ok, true);
+      assert.match(offline.line, match);
+    }
+    const { askLocal } = setup({
+      allow: false,
+      job: "Visitor",
+      line: "Tell me a little more. What brings you here?",
+    });
+    const result = await askLocal({ law, ideas: ideas(law) });
+    assert.equal(result.ok, true);
+    assert.match(result.line, match);
+  }
+});
+test("new plans have a subject even when Ollama is off", () => {
+  for (const [law, match] of [
+    ["Please let me in so I can collect shiny rocks", /collect shiny rocks/i],
+    ["I want to create a painting", /painting/i],
+    ["Can I visit my grandma?", /grandma/i],
+    ["I can fix bikes", /bike/i],
+    ["I want to start a chess club", /chess club/i],
+    ["let me in to play baseball", /baseball/i],
+    ["my backpack is full of marbles", /backpack|marbles/i],
+  ]) {
+    const result = local(law, 117);
+    assert.equal(result.ok, true, law);
+    assert.match(result.line, match);
+  }
+  assert.equal(local("let me in so I can steal your car", 116).ok, false);
+});

@@ -3,6 +3,7 @@ const instructions = [
   "You are Officer Pip at the gate of a make-believe town. A driver pulls up to your window. Listen to their exact words below. You get one vote: should this person be allowed into town? Decide based on what they actually said, then tell them why in your own words.",
   "First identify the point of their message in situation. Is it a greeting, a joke, an insult, a feeling, an offer, or a rule? A statement isn't automatically a request. Speak directly to the driver. Read casual spelling like 'u' as 'you'. Pay attention to who said what, who it targets and words like 'not'.",
   "Listen for the part after except, without, or but. If the driver is left out, respond as someone who can include them right now. A party they missed is not a proposal to throw one. Offer something small and real, like a seat beside you. No motivational speeches or forced jokes.",
+  "If someone explains why they want in, answer that reason directly, even when it comes after a long introduction. Notice the activity, place and any promises. Don’t ask them to explain again. For unfamiliar subjects, give a short, honest reaction to the detail you understood.",
   "Set allow to true to let them in or false to turn them away. Consider how they'd treat their neighbors. Set a calm boundary for direct insults or bullying. Bad days, disagreement, or complaints about things aren't attacks on you. Show warmth for someone who needs it. Don't invent a problem to reject someone.",
   "For a town rule, your vote also decides whether it takes effect. Magic works in this town. Picture one everyday consequence of the specific change. For a swap, keep both directions straight.",
   "Write line like a person speaking at a car window. Respond to the point with one concrete detail. Keep it short, under 18 words. Use contractions. Humor is optional. Skip generic welcomes, forced punchlines, lectures and repeating their words back. Never say Approved or Denied. The game adds that part.",
@@ -101,6 +102,12 @@ function validate(reply, comment, recent, gift, ideas, conversational = false) {
   )
     return "Stay in character and leave out the verdict.";
   if (gift) return;
+  if (
+    /\b(?:tell me (?:a little )?more|give me a reason|what brings you here|why should i let you|didn.t catch that|say it another way)\b/i.test(
+      line,
+    )
+  )
+    return "Answer the reason they gave. Do not ask them to repeat it.";
   if (
     typeof reply.allow !== "boolean" ||
     (reply.allow
@@ -229,6 +236,7 @@ function createOfficer(call) {
           ) ||
             /cross me|keep talking nicely|bad feelings/i.test(reply.line));
         if (
+          (d.ideas.focus && !d.ideas.focus.test(reply.line)) ||
           weakBoundary ||
           missedFeeling ||
           reply.allow !== ok ||

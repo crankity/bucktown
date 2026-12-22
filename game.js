@@ -561,7 +561,9 @@ function fill() {
 }
 function request(payload, accept, expire, fail) {
   if (!armed || requests.length >= 6) return fail?.();
-  requests.push({ payload, accept, expire, fail });
+  const task = { payload, accept, expire, fail };
+  if (payload.kind === "law") requests.unshift(task);
+  else requests.push(task);
   pump();
 }
 let session = 0;
@@ -608,8 +610,12 @@ async function pump() {
       !(/denied|no entry/i.test(reply.line) && reply.ok) &&
       !(/approved|access granted/i.test(reply.line) && !reply.ok)
     ) {
-      r.accept(reply);
-      $("localInfo").textContent = "Local AI · last reply accepted";
+      const usedReply = r.accept(reply);
+      if (r.payload.kind === "law")
+        $("localInfo").textContent =
+          usedReply === false
+            ? "Contextual fallback · AI arrived after the verdict"
+            : "Local AI · last reply accepted";
     } else {
       $("localInfo").textContent = "Scripted reply used · filtered or late";
       r.fail?.();
@@ -729,7 +735,8 @@ function query(e) {
     { kind: "law", law: e.law },
     (r) => {
       e.pending = false;
-      if (cur !== e || step === 1) Object.assign(e, r);
+      if (cur === e && step !== 1) return false;
+      Object.assign(e, r);
     },
     now + 16,
     () => (e.pending = false),
@@ -792,6 +799,8 @@ function tick() {
     a >= cur.read &&
     ((!loadingOfficer && (!armed || !cur.pending)) || a >= 9)
   ) {
+    if (armed && cur.pending)
+      $("localInfo").textContent = "Contextual fallback · AI still responding";
     step = 2;
     cur.line = spokenReply(cur);
     cur.end = a + Math.max(3.5, cur.line.length / 13);
@@ -1433,8 +1442,7 @@ async function reader(on, play) {
     mode(false);
   } else if (!on) {
     clearQueue();
-    if (armed) stopLocal();
-    setAI(false);
+    // Reader and local model have independent controls.
   }
   crop = [...$("crop").children, ...$("photoCrop").children].map(
     (el) => +el.value,

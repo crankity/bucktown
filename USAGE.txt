@@ -43,7 +43,7 @@ STUDIO READER   /   experimental
    and fast scrolling can cause misses or false matches. A typed imitation of
    a gift may fool OCR. This is not a payment verification system.
    Do not promise paid rewards based on OCR. Use the effect buttons as backup.
-4. Stop live reader to clear the queue and turn off AI. The built-in word filter
+4. Stop live reader to clear the queue. Local AI has its own on/off button. The built-in word filter
    is limited. Configure your own blocks and moderate the LIVE.
 
 LOCAL AI   /   optional, runs on this PC with Ollama
